@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1a3a">
+<title>বাইবেল কুইজ</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="player" id="app">
+  <h1>বাইবেল কুইজ</h1>
+  <form class="card" id="joinForm" autocomplete="off">
+    <div class="field"><label for="code">গেম কোড (বড় পর্দায় দেখুন)</label>
+      <input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="১২৩৪৫৬" required></div>
+    <div class="field"><label for="name">আপনার নাম</label>
+      <input id="name" maxlength="20" placeholder="যেমন: রিনা" required></div>
+    <button class="btn" type="submit" id="joinBtn">যোগ দিন</button>
+    <p class="err" id="err"></p>
+  </form>
+  <div id="screen" class="hide" style="display:flex;flex-direction:column;gap:14px;flex:1"></div>
+</div>
+<div class="status hide" id="status"></div>
+<script src="vendor/mqtt.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/net.js"></script>
+<script src="js/player.js"></script>
+</body>
+</html>

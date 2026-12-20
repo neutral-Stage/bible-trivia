@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বাইবেল কুইজ: বড় পর্দা</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="host">
+  <header>
+    <h1 id="title">বাইবেল কুইজ</h1>
+    <span class="meta" id="meta"></span>
+    <button class="btn ghost" id="fs" title="পুরো পর্দা">পুরো পর্দা</button>
+    <button class="btn ghost" id="reset">নতুন খেলা</button>
+  </header>
+  <main id="main"><div class="center"><p class="msg" id="boot">সংযোগ করা হচ্ছে…</p></div></main>
+</div>
+<div class="status" id="status">…</div>
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/common.js"></script>
+<script src="js/net.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/host.js"></script>
+</body>
+</html>

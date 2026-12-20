@@ -1,0 +1,101 @@
+/* Network layer. Two ways to connect, same messages:
+   1) Online: free public MQTT brokers over secure WebSocket (no account needed).
+      The first digit of the game code says which broker (1, 2 or 3).
+   2) Church Wi-Fi: when the page is served by server.js on the laptop, phones talk
+      to the laptop directly (code starts with 9). No internet needed. */
+(function (root) {
+  var BROKERS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://test.mosquitto.org:8081/mqtt"
+  ];
+  var NS = "bt-bn-c7/";
+  var localInfo; // undefined = not checked, null = no relay
+
+  function rnd(n) { var s = ""; for (var i = 0; i < n; i++) s += Math.floor(Math.random() * 10); return s; }
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+
+  function checkLocal() {
+    if (localInfo !== undefined) return Promise.resolve(localInfo);
+    if (location.protocol === "file:") { localInfo = null; return Promise.resolve(null); }
+    return fetch("/relay/info", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { localInfo = j && j.relay ? j : null; return localInfo; })
+      .catch(function () { localInfo = null; return null; });
+  }
+
+  // ---- Local relay (server.js) ----
+  function openLocal(code, onStatus) {
+    var prefix = NS + code + "/", handlers = [], es;
+    function start() {
+      es = new EventSource("/relay/sub?p=" + encodeURIComponent(prefix));
+      es.onopen = function () { onStatus && onStatus("online"); };
+      es.onerror = function () { onStatus && onStatus("reconnecting"); };
+      es.onmessage = function (e) {
+        try { var d = JSON.parse(e.data); var sub = d.t.slice(prefix.length); handlers.forEach(function (h) { h(sub, d.m); }); } catch (x) {}
+      };
+    }
+    start();
+    return Promise.resolve({
+      mode: "local",
+      on: function (h) { handlers.push(h); },
+      pub: function (sub, obj, retain) {
+        return fetch("/relay/pub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: prefix + sub, m: obj, r: !!retain }) }).catch(function () {});
+      },
+      close: function () { es && es.close(); }
+    });
+  }
+
+  // ---- MQTT ----
+  function openMqtt(code, onStatus, timeoutMs) {
+    var idx = parseInt(code.charAt(0), 10) - 1;
+    var url = BROKERS[idx] || BROKERS[0];
+    var prefix = NS + code + "/", handlers = [];
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var opts = { clientId: "bt_" + uid(), clean: true, keepalive: 30, reconnectPeriod: 2000, connectTimeout: timeoutMs || 8000 };
+      if (root.NET_MQTT_OPTS) for (var k in root.NET_MQTT_OPTS) opts[k] = root.NET_MQTT_OPTS[k];
+      var c = root.mqtt.connect(url, opts);
+      var t = setTimeout(function () { if (!done) { done = true; c.end(true); reject(new Error("timeout")); } }, (timeoutMs || 8000) + 500);
+      c.on("connect", function () {
+        onStatus && onStatus("online");
+        c.subscribe(prefix + "#", { qos: 0 });
+        if (!done) {
+          done = true; clearTimeout(t);
+          resolve({
+            mode: "mqtt",
+            on: function (h) { handlers.push(h); },
+            pub: function (sub, obj, retain) { c.publish(prefix + sub, obj === null ? "" : JSON.stringify(obj), { qos: 0, retain: !!retain }); },
+            close: function () { c.end(true); }
+          });
+        }
+      });
+      c.on("reconnect", function () { onStatus && onStatus("reconnecting"); });
+      c.on("offline", function () { onStatus && onStatus("reconnecting"); });
+      c.on("message", function (topic, payload) {
+        if (!payload || !payload.length) return;
+        try { var m = JSON.parse(payload.toString()); var sub = topic.slice(prefix.length); handlers.forEach(function (h) { h(sub, m); }); } catch (x) {}
+      });
+    });
+  }
+
+  function open(code, onStatus) {
+    if (code.charAt(0) === "9") return openLocal(code, onStatus);
+    return openMqtt(code, onStatus);
+  }
+
+  // Host: find a way to connect and make a code for it.
+  function hostOpen(onStatus) {
+    return checkLocal().then(function (li) {
+      if (li) { var code = "9" + rnd(5); return openLocal(code, onStatus).then(function (c) { c.code = code; c.info = li; return c; }); }
+      var i = 0;
+      function attempt() {
+        if (i >= BROKERS.length) return Promise.reject(new Error("no broker"));
+        var code = String(i + 1) + rnd(5); i++;
+        return openMqtt(code, onStatus, 7000).then(function (c) { c.code = code; return c; }, attempt);
+      }
+      return attempt();
+    });
+  }
+
+  root.Net = { open: open, hostOpen: hostOpen, checkLocal: checkLocal, uid: uid, BROKERS: BROKERS, NS: NS };
+})(typeof self !== "undefined" ? self : this);
