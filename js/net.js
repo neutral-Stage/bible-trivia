@@ -13,7 +13,7 @@
   var localInfo; // undefined = not checked, null = no relay
 
   function rnd(n) { var s = ""; for (var i = 0; i < n; i++) s += Math.floor(Math.random() * 10); return s; }
-  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+  function uid() { var s = ""; while (s.length < 10) s += Math.random().toString(36).slice(2); return s.slice(0, 10); }
 
   function checkLocal() {
     if (localInfo !== undefined) return Promise.resolve(localInfo);
@@ -24,10 +24,10 @@
   }
 
   // ---- Local relay (server.js) ----
-  function openLocal(code, onStatus) {
+  function openLocal(code, onStatus, subs) {
     var prefix = NS + code + "/", handlers = [], es;
     function start() {
-      es = new EventSource("/relay/sub?p=" + encodeURIComponent(prefix));
+      es = new EventSource("/relay/sub?" + (subs || ["#"]).map(function (t) { return "p=" + encodeURIComponent(prefix + (t === "#" ? "" : t)); }).join("&"));
       es.onopen = function () { onStatus && onStatus("online"); };
       es.onerror = function () { onStatus && onStatus("reconnecting"); };
       es.onmessage = function (e) {
@@ -46,7 +46,7 @@
   }
 
   // ---- MQTT ----
-  function openMqtt(code, onStatus, timeoutMs) {
+  function openMqtt(code, onStatus, timeoutMs, subs) {
     var idx = parseInt(code.charAt(0), 10) - 1;
     var url = BROKERS[idx] || BROKERS[0];
     var prefix = NS + code + "/", handlers = [];
@@ -58,7 +58,7 @@
       var t = setTimeout(function () { if (!done) { done = true; c.end(true); reject(new Error("timeout")); } }, (timeoutMs || 8000) + 500);
       c.on("connect", function () {
         onStatus && onStatus("online");
-        c.subscribe(prefix + "#", { qos: 0 });
+        c.subscribe((subs || ["#"]).map(function (t) { return prefix + t; }), { qos: 0 });
         if (!done) {
           done = true; clearTimeout(t);
           resolve({
@@ -78,20 +78,21 @@
     });
   }
 
-  function open(code, onStatus) {
-    if (code.charAt(0) === "9") return openLocal(code, onStatus);
-    return openMqtt(code, onStatus);
+  // subs: topics to listen to, relative to the game, e.g. ["s", "m/abc123"]. Host listens to ["j", "a"].
+  function open(code, onStatus, subs) {
+    if (code.charAt(0) === "9") return openLocal(code, onStatus, subs);
+    return openMqtt(code, onStatus, 8000, subs);
   }
 
   // Host: find a way to connect and make a code for it.
-  function hostOpen(onStatus) {
+  function hostOpen(onStatus, subs) {
     return checkLocal().then(function (li) {
-      if (li) { var code = "9" + rnd(5); return openLocal(code, onStatus).then(function (c) { c.code = code; c.info = li; return c; }); }
+      if (li) { var code = "9" + rnd(5); return openLocal(code, onStatus, subs).then(function (c) { c.code = code; c.info = li; return c; }); }
       var i = 0;
       function attempt() {
         if (i >= BROKERS.length) return Promise.reject(new Error("no broker"));
         var code = String(i + 1) + rnd(5); i++;
-        return openMqtt(code, onStatus, 7000).then(function (c) { c.code = code; return c; }, attempt);
+        return openMqtt(code, onStatus, 7000, subs).then(function (c) { c.code = code; return c; }, attempt);
       }
       return attempt();
     });

@@ -1,21 +1,52 @@
 {
   const { bn, esc, shape, $ } = UI;
-  const KEY = "bt_host_v1";
-  let conn = null, game = null, code = "", joinUrl = "", lastPhase = "", lastQi = -2, pubTimer = null, tick = null;
+  const KEY = "bt_host_v2";
+  let conn = null, game = null, code = "", joinUrl = "", tick = null;
+  let lastKey = "", lastSet = "", lastPubKey = "", pubTimer = null, saveTimer = null, resetArmed = false;
+  const meQueue = new Set(); let meTimer = null;
 
   const status = (s) => { const el = $("status"); el.textContent = s === "online" ? "সংযুক্ত" : "আবার সংযোগ হচ্ছে…"; el.className = "status" + (s === "online" ? "" : " bad"); };
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ code, t: Date.now(), g: game.save() })); } catch (e) {} }
+  function save() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => { saveTimer = null; try { localStorage.setItem(KEY, JSON.stringify({ code, t: Date.now(), g: game.save() })); } catch (e) {} }, 400);
+  }
   function loadSaved() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Date.now() - d.t < 6 * 3600e3) return d; } catch (e) {} return null; }
 
-  function publish() {
+  // Shared message: only when phones need it (phase, question, player count), throttled.
+  function publishState(force) {
+    const k = game.publicKey();
+    if (!force && k === lastPubKey) return;
     if (pubTimer) return;
-    pubTimer = setTimeout(() => { pubTimer = null; conn.pub("s", game.publicState(), true); }, 200);
+    pubTimer = setTimeout(() => { pubTimer = null; lastPubKey = game.publicKey(); conn.pub("s", game.publicState(), true); }, game.phase === "lobby" ? 400 : 120);
+  }
+  // Each player's own message goes to their own topic, sent in small batches.
+  function queueMe(id) {
+    meQueue.add(id);
+    if (meTimer) return;
+    meTimer = setTimeout(flushMe, 60);
+  }
+  function flushMe() {
+    meTimer = null;
+    let n = 0;
+    for (const id of meQueue) {
+      meQueue.delete(id);
+      const m = game.personal(id);
+      if (m) conn.pub("m/" + id, m, true);
+      if (++n >= 30) break;
+    }
+    if (meQueue.size) meTimer = setTimeout(flushMe, 60);
   }
 
-  function makeGame(setKey) {
-    return new TriviaGame({ set: QUESTION_SETS[setKey], setKey, onChange: () => { save(); publish(); render(); } });
+  function onGameChange(kind, id) {
+    save();
+    if (kind === "player") { queueMe(id); renderLight(); return; }
+    if (kind === "all") { Object.keys(game.players).forEach(queueMe); publishState(true); }
+    else publishState(false);
+    render();
   }
+
+  function makeGame(setKey) { return new TriviaGame({ set: QUESTION_SETS[setKey], setKey, onChange: onGameChange }); }
 
   function buildJoinUrl() {
     let base;
@@ -31,6 +62,7 @@
   // ---------- screens ----------
   function lobby() {
     const sets = Object.keys(QUESTION_SETS).map(k => `<button data-set="${k}" class="${k === game.setKey ? "on" : ""}">${esc(QUESTION_SETS[k].title)} (${bn(QUESTION_SETS[k].questions.length)}টি প্রশ্ন)</button>`).join("");
+    const hasDemo = (game.set.demo || []).length;
     $("main").innerHTML = `
       <div class="lobby">
         <div class="joinbox">
@@ -44,44 +76,49 @@
           <div class="sets">${sets}</div>
           <h2 style="margin-top:22px"><span id="pcount"></span> জন যুক্ত হয়েছেন</h2>
           <div class="chips" id="chips"></div>
-          <div style="margin-top:26px;display:flex;gap:12px;flex-wrap:wrap">
-            <button class="btn" id="start">খেলা শুরু করুন</button>
+          ${game.demoDone ? '<p class="ref" style="margin:18px 0 0">অনুশীলন শেষ! সবার নম্বর আবার শূন্য থেকে শুরু হবে। এবার আসল খেলা।</p>' : ""}
+          <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
+            ${hasDemo ? `<button class="btn ${game.demoDone ? "ghost" : ""}" id="practice">অনুশীলন (${bn(hasDemo)}টি প্রশ্ন)</button>` : ""}
+            <button class="btn ${hasDemo && !game.demoDone ? "ghost" : ""}" id="start">আসল খেলা শুরু করুন</button>
           </div>
-          <p class="msg" style="text-align:left">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর।</p>
+          <p class="msg" style="text-align:left">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর। অনুশীলনের নম্বর গোনা হবে না।</p>
         </div>
       </div>`;
     qrInto($("qr"));
-    $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
-      const players = game.players; game = makeGame(b.dataset.set); game.players = players; game.changed();
-    });
-    $("start").onclick = () => { if (Object.keys(game.players).length) game.start(); };
+    $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => game.setQuestions(QUESTION_SETS[b.dataset.set], b.dataset.set));
+    $("start").onclick = () => { if (game.count()) game.start(false); };
+    if ($("practice")) $("practice").onclick = () => { if (game.count()) game.start(true); };
     lobbyPeople();
   }
   function lobbyPeople() {
     const ids = Object.keys(game.players);
     $("pcount").textContent = bn(ids.length);
-    $("chips").innerHTML = ids.map(id => `<span>${esc(game.players[id].name)}</span>`).join("");
-    $("start").disabled = !ids.length; $("start").style.opacity = ids.length ? 1 : .5;
+    // Show the newest 80 names so the screen stays readable with 100+ people
+    $("chips").innerHTML = ids.slice(-80).map(id => `<span>${esc(game.players[id].name)}</span>`).join("") + (ids.length > 80 ? `<span>+${bn(ids.length - 80)} জন</span>` : "");
+    ["start", "practice"].forEach(b => { const el = $(b); if (el) { el.disabled = !ids.length; el.style.opacity = ids.length ? "" : .5; } });
   }
 
   function questionScreen() {
-    const q = game.set.questions[game.qi], rev = game.phase === "reveal";
-    const total = Object.keys(game.players).length;
+    const q = game.q(), rev = game.phase === "reveal";
+    const total = game.count();
     const max = Math.max(1, ...game.counts);
+    const pic = q.img && typeof PICTURES !== "undefined" && PICTURES[q.img];
+    const lastDemo = game.demo && game.qi >= game.n() - 1;
     $("main").innerHTML = `
       <div class="qhead">
         <p class="qtext">${esc(q.t)}</p>
-        ${q.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}
+        ${game.demo ? '<span class="badge">অনুশীলন</span>' : ""}${q.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}
         ${rev ? "" : '<div class="timer" id="timer" style="--p:100"><b id="tnum"></b></div>'}
       </div>
+      <div class="qbody ${pic ? "" : "nopic"}">${pic ? `<div class="qpic">${pic}</div>` : ""}
       <div class="opts">${q.o.map((o, i) => `
         <div class="opt o${i} ${rev ? (i === q.a ? "right" : "dim") : ""}">${shape(i)}<span>${esc(o)}</span>
           ${rev ? `<span class="n">${bn(game.counts[i])} জন</span><span class="bar" style="width:${game.counts[i] / max * 100}%"></span>` : ""}
-        </div>`).join("")}</div>
+        </div>`).join("")}</div></div>
       <div class="foot">
         ${rev ? `<span class="ref">${esc(q.ref || "")}</span>` : `<span>উত্তর দিয়েছেন: <b id="acount">${bn(game.answeredCount())}</b> / ${bn(total)}</span>`}
         <span class="grow"></span>
-        <button class="btn" id="next">${rev ? (game.qi >= game.n() - 1 ? "ফলাফল দেখুন" : "পরের প্রশ্ন") : "উত্তর দেখান"}</button>
+        <button class="btn" id="next">${rev ? (lastDemo ? "অনুশীলন শেষ, আসল খেলায় যান" : game.qi >= game.n() - 1 ? "ফলাফল দেখুন" : "পরের প্রশ্ন") : "উত্তর দেখান"}</button>
       </div>`;
     $("next").onclick = () => game.next();
     if (!rev) startTick();
@@ -118,24 +155,29 @@
       <div class="rest">${r.slice(3, 10).map((id, i) => `<span>${bn(i + 4)}. ${esc(game.players[id].name)} (${bn(game.players[id].score)})</span>`).join("")}</div>
       <div class="foot"><span class="grow"></span><button class="btn ghost" id="again">আবার খেলুন (একই খেলোয়াড়)</button></div>`;
     [3, 2, 1].forEach((k, i) => setTimeout(() => { const el = $("pod" + k); if (el) el.classList.add("show"); }, 600 + i * 1400));
-    $("again").onclick = () => { if (confirmBox()) { const players = game.players; for (const id in players) Object.assign(players[id], { score: 0, totalMs: 0, ansQ: "", lastPts: 0, lastOk: -1 }); const k = game.setKey; game = makeGame(k); game.players = players; game.changed(); } };
+    $("again").onclick = () => game.restart();
   }
-  function confirmBox() { return true; }
 
-  function render() {
+  function setMeta() {
     $("title").textContent = game.set.title;
-    $("meta").textContent = game.qi >= 0 && game.phase !== "lobby" && game.phase !== "final" ? `প্রশ্ন ${bn(game.qi + 1)} / ${bn(game.n())}` : `কোড ${bn(code)}`;
-    const key = game.phase + ":" + game.qi;
-    if (game.phase === "lobby" && lastPhase === "lobby" && $("chips") && game.setKey === lastSet) { lobbyPeople(); return; }
-    if (game.phase === "question" && key === lastKey) { const a = $("acount"); if (a) a.textContent = bn(game.answeredCount()); return; }
-    if (key === lastKey && game.phase !== "lobby") return;
-    lastKey = key; lastPhase = game.phase; lastSet = game.setKey;
+    $("meta").textContent = game.qi >= 0 && game.phase !== "lobby" && game.phase !== "final"
+      ? (game.demo ? "অনুশীলন " : "প্রশ্ন ") + `${bn(game.qi + 1)} / ${bn(game.n())}` : `কোড ${bn(code)}`;
+  }
+  // Cheap update for answers and joins, no full redraw
+  function renderLight() {
+    if (game.phase === "question") { const a = $("acount"); if (a) a.textContent = bn(game.answeredCount()); }
+  }
+  function render() {
+    setMeta();
+    const key = game.phase + ":" + game.qi + ":" + game.demo + ":" + game.demoDone;
+    if (game.phase === "lobby" && key === lastKey && $("chips") && game.setKey === lastSet) { lobbyPeople(); return; }
+    if (key === lastKey && game.setKey === lastSet) { renderLight(); return; }
+    lastKey = key; lastSet = game.setKey;
     if (game.phase === "lobby") lobby();
     else if (game.phase === "question" || game.phase === "reveal") questionScreen();
     else if (game.phase === "board") boardScreen();
     else if (game.phase === "final") finalScreen();
   }
-  let lastKey = "", lastSet = "";
 
   function onMsg(sub, m) {
     if (!m || typeof m !== "object") return;
@@ -146,7 +188,7 @@
   document.addEventListener("keydown", (e) => {
     if (!game || e.target.tagName === "INPUT") return;
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
-      if (game.phase === "lobby") { if (Object.keys(game.players).length) game.start(); }
+      if (game.phase === "lobby") { if (game.count()) game.start(!game.demoDone && (game.set.demo || []).length > 0); }
       else if (game.phase !== "final") game.next();
       e.preventDefault();
     }
@@ -157,23 +199,22 @@
     try { conn && conn.pub("s", null, true); localStorage.removeItem(KEY); } catch (e) {}
     setTimeout(() => location.reload(), 300);
   };
-  let resetArmed = false;
 
   async function boot() {
     const saved = loadSaved();
     try {
-      if (saved) { conn = await Net.open(saved.code, status); code = saved.code; if (conn.mode === "local") conn.info = await Net.checkLocal(); }
-      else { conn = await Net.hostOpen(status); code = conn.code; }
+      if (saved) { conn = await Net.open(saved.code, status, ["j", "a"]); code = saved.code; if (conn.mode === "local") conn.info = await Net.checkLocal(); }
+      else { conn = await Net.hostOpen(status, ["j", "a"]); code = conn.code; }
     } catch (e) {
       $("boot").textContent = "ইন্টারনেটের সাথে সংযোগ হচ্ছে না। নেট চেক করে পেজটি আবার খুলুন।";
       $("status").textContent = "সংযোগ নেই"; $("status").className = "status bad"; return;
     }
     status("online");
     buildJoinUrl();
-    game = makeGame(saved ? saved.g.setKey : "adult");
+    game = makeGame(saved && QUESTION_SETS[saved.g.setKey] ? saved.g.setKey : "adult");
     if (saved) game.load(saved.g);
     conn.on(onMsg);
-    render(); publish();
+    render(); publishState(true);
     setInterval(() => conn.pub("s", game.publicState(), true), 5000); // heartbeat for phones that missed an update
   }
   boot();

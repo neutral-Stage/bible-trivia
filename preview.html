@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বাইবেল কুইজ: সব প্রশ্ন ও উত্তর</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .wrap{max-width:1000px;margin:0 auto;padding:20px}
+  .wrap h1{margin:0 0 4px}.wrap h2{margin:34px 0 10px;color:var(--gold)}
+  .qc{background:var(--bg2);border-radius:16px;padding:16px;margin:12px 0;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px}
+  .qc.nopic{grid-template-columns:minmax(0,1fr)}
+  .qc svg{width:100%;height:auto;border-radius:10px;background:#fff;display:block}
+  .qc .t{font-size:20px;font-weight:700;margin:0 0 8px}
+  .qc ol{margin:0;padding-left:1.4em}.qc li.ok{color:#7ee2a8;font-weight:700}
+  .qc .r{color:var(--mute);font-size:15px;margin-top:6px}
+  @media(max-width:640px){.qc{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>সব প্রশ্ন ও উত্তর</h1>
+  <p class="msg" style="text-align:left">শুধু উপস্থাপকের জন্য। সবুজ উত্তরটি সঠিক। প্রশ্ন বদলাতে js/questions.js ফাইলটি সম্পাদনা করুন।</p>
+  <div id="list"></div>
+</div>
+<script src="js/questions.js"></script>
+<script src="js/pictures.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  const { bn, esc } = UI;
+  const card = (q, label) => {
+    const pic = q.img && PICTURES[q.img];
+    return `<div class="qc ${pic ? "" : "nopic"}">${pic ? `<div>${pic}</div>` : ""}<div><p class="t">${label}. ${esc(q.t)}${q.dbl ? ' <span class="badge">দ্বিগুণ</span>' : ""}</p>
+      <ol>${q.o.map((o, i) => `<li class="${i === q.a ? "ok" : ""}">${esc(o)}</li>`).join("")}</ol><div class="r">${esc(q.ref || "")}</div></div></div>`;
+  };
+  document.getElementById("list").innerHTML = Object.values(QUESTION_SETS).map(s =>
+    `<h2>${esc(s.title)}: অনুশীলন</h2>${(s.demo || []).map((q, i) => card(q, "অ" + bn(i + 1))).join("")}
+     <h2>${esc(s.title)}: আসল খেলা (${bn(s.questions.length)}টি)</h2>${s.questions.map((q, i) => card(q, bn(i + 1))).join("")}`).join("");
+}
+</script>
+</body>
+</html>

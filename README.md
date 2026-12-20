@@ -2,7 +2,9 @@
 
 Questions show on the projector (`host.html`). Everyone joins on their phone (`index.html`) with the 6-digit code or the QR code, taps an answer, and gets points for being right and fast. Halfway it shows the top 5, and at the end a podium with the top 3. Ties are broken by total answer time, so there is always a clear 1st, 2nd and 3rd.
 
-Two question sets are in `js/questions.js`: adults (15, last 3 worth double, 20 seconds each) and kids (12, last 2 worth double, 25 seconds each). Pick the set on the projector before you start. Names and spellings follow the Carey Bengali Bible, and each question shows its verse after the answer.
+Two question sets are in `js/questions.js`: adults (15, last 3 worth double, 20 seconds each) and kids (12, last 2 worth double, 25 seconds each). Many questions show a picture (drawings in `js/pictures.js`). Each set also has 2 practice questions: press "অনুশীলন" on the projector to show how it works; practice points don't count, and then press "আসল খেলা শুরু করুন". Names and spellings follow the Carey Bengali Bible, and each question shows its verse after the answer. `preview.html` lists every question with its answer, for the host only.
+
+Tested with 120 simulated players at once. Each phone only receives the shared screen and its own result, so it stays light on slow connections.
 
 ## Two ways to run it
 
@@ -20,7 +22,7 @@ Open `js/questions.js` and copy a line:
 { t: "প্রশ্ন", o: ["ক", "খ", "গ", "ঘ"], a: 0, ref: "মথি ১:১" },
 ```
 
-`a` is the position of the right answer (0 = first, 3 = fourth). Add `dbl: true` for double points. You can add a whole new set the same way as `adult` and `kids`; it shows up on the projector automatically.
+`a` is the position of the right answer (0 = first, 3 = fourth). Add `dbl: true` for double points, and `img: "ark"` to show one of the pictures. You can add a whole new set the same way as `adult` and `kids`; it shows up on the projector automatically.
 
 ## Tips
 

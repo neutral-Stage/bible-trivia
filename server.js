@@ -31,12 +31,13 @@ const server = http.createServer((req, res) => {
   if (url.pathname === "/relay/info") return send(res, 200, JSON.stringify({ relay: true, ips: lanIps(), port: PORT }), TYPES[".json"]);
 
   if (url.pathname === "/relay/sub") {
-    const prefix = url.searchParams.get("p") || "";
-    if (!prefix) return send(res, 400, "p required");
+    const prefixes = url.searchParams.getAll("p").filter(Boolean);
+    if (!prefixes.length) return send(res, 400, "p required");
+    const match = (t) => prefixes.some((p) => p.endsWith("/") ? t.startsWith(p) : t === p);
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     res.write("retry: 1500\n\n");
-    for (const [t, m] of retained) if (t.startsWith(prefix)) res.write("data: " + JSON.stringify({ t, m }) + "\n\n");
-    const s = { res, prefix };
+    for (const [t, m] of retained) if (match(t)) res.write("data: " + JSON.stringify({ t, m }) + "\n\n");
+    const s = { res, match };
     subs.add(s);
     const ping = setInterval(() => res.write(": ping\n\n"), 15000);
     req.on("close", () => { clearInterval(ping); subs.delete(s); });
@@ -53,7 +54,7 @@ const server = http.createServer((req, res) => {
       if (d.r) { if (d.m === null) retained.delete(d.t); else retained.set(d.t, d.m); }
       if (d.m !== null) {
         const line = "data: " + JSON.stringify({ t: d.t, m: d.m }) + "\n\n";
-        for (const s of subs) if (d.t.startsWith(s.prefix)) s.res.write(line);
+        for (const s of subs) if (s.match(d.t)) s.res.write(line);
       }
       send(res, 204, "");
     });
