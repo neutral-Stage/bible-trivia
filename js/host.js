@@ -85,7 +85,7 @@
     const hasDemo = (game.set.demo || []).length;
     $("main").innerHTML = `
       <div class="lobby">
-        <div class="joinbox">
+        <div class="joinbox paper">
           <div class="lbl">ফোনে QR স্ক্যান করুন বা কোড দিন</div>
           <div id="qr"></div>
           <div class="lbl">গেম কোড</div>
@@ -97,14 +97,15 @@
           <h2 style="margin-top:22px"><span id="pcount"></span> জন যুক্ত হয়েছেন</h2>
           <div class="chips" id="chips"></div>
           ${game.demoDone ? '<p class="ref" style="margin:18px 0 0">অনুশীলন শেষ! সবার নম্বর আবার শূন্য থেকে শুরু হবে। এবার আসল খেলা।</p>' : ""}
-          <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
+          <div class="actions">
             ${hasDemo ? `<button class="btn ${game.demoDone ? "ghost" : ""}" id="practice">অনুশীলন (${bn(hasDemo)}টি প্রশ্ন)</button>` : ""}
             <button class="btn ${hasDemo && !game.demoDone ? "ghost" : ""}" id="start">আসল খেলা শুরু করুন</button>
           </div>
-          <p class="msg" style="text-align:left">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর। অনুশীলনের নম্বর গোনা হবে না।</p>
+          <p class="msg" style="text-align:left;margin-top:16px">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর। অনুশীলনের নম্বর গোনা হবে না।</p>
         </div>
       </div>`;
     qrInto($("qr"));
+    if (typeof preloadPictures === "function") preloadPictures([].concat(game.set.demo || [], game.set.questions));
     $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => game.setQuestions(QUESTION_SETS[b.dataset.set], b.dataset.set));
     $("start").onclick = () => { if (game.count()) game.start(false); };
     if ($("practice")) $("practice").onclick = () => { if (game.count()) game.start(true); };
@@ -170,7 +171,7 @@
   function finalScreen() {
     const r = game.ranking(), P = (k) => { const id = r[k - 1]; if (!id) return `<div class="pod p${k}"></div>`; const p = game.players[id];
       return `<div class="pod p${k}" id="pod${k}"><div class="nm">${esc(p.name)}</div><div class="sc">${bn(p.score)} নম্বর</div><div class="blk">${bn(k)}</div></div>`; };
-    $("main").innerHTML = `<h2 style="text-align:center;font-size:44px;margin:0">বিজয়ী</h2>
+    $("main").innerHTML = `<h2 class="final-title">বিজয়ী</h2>
       <div class="podium">${P(2)}${P(1)}${P(3)}</div>
       <div class="rest">${r.slice(3, 10).map((id, i) => `<span>${bn(i + 4)}. ${esc(game.players[id].name)} (${bn(game.players[id].score)})</span>`).join("")}</div>
       <div class="foot"><span class="grow"></span><button class="btn ghost" id="again">আবার খেলুন (একই খেলোয়াড়)</button></div>`;
