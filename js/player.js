@@ -117,5 +117,6 @@
 
   // Rejoin automatically after a refresh
   const pc = toEn(params.get("c") || "");
-  if (pc.length === 6) { try { const s = JSON.parse(localStorage.getItem("bt_p_" + pc) || "null"); if (s && s.id && s.name) { $("name").value = s.name; join(pc, s.name); } } catch (e) {} }
+  if (pc.length === 6 && params.get("n")) { $("name").value = params.get("n"); join(pc, params.get("n").slice(0, 20)); }
+  else if (pc.length === 6) { try { const s = JSON.parse(localStorage.getItem("bt_p_" + pc) || "null"); if (s && s.id && s.name) { $("name").value = s.name; join(pc, s.name); } } catch (e) {} }
 }

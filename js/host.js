@@ -8,10 +8,10 @@
   const status = (s) => { const el = $("status"); el.textContent = s === "online" ? "সংযুক্ত" : "আবার সংযোগ হচ্ছে…"; el.className = "status" + (s === "online" ? "" : " bad"); };
 
   function save() {
-    if (saveTimer) return;
+    if (Net.SOLO || saveTimer) return;
     saveTimer = setTimeout(() => { saveTimer = null; try { localStorage.setItem(KEY, JSON.stringify({ code, t: Date.now(), g: game.save() })); } catch (e) {} }, 400);
   }
-  function loadSaved() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Date.now() - d.t < 6 * 3600e3) return d; } catch (e) {} return null; }
+  function loadSaved() { if (Net.SOLO) return null; try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Date.now() - d.t < 6 * 3600e3) return d; } catch (e) {} return null; }
 
   // Shared message: only when phones need it (phase, question, player count), throttled.
   function publishState(force) {
@@ -38,8 +38,28 @@
     if (meQueue.size) meTimer = setTimeout(flushMe, 60);
   }
 
+  // ---- Solo test: a few pretend players so the scores and top 3 look real ----
+  const BOTS = ["রিনা", "সুমন", "প্রিয়া", "অনিক", "মিতা", "জয়", "তন্ময়"];
+  let botQid = "";
+  function addBots() { BOTS.forEach((n, i) => setTimeout(() => game.join("bot" + i, n), 400 + i * 350)); }
+  function botsAnswer() {
+    if (!Net.SOLO || game.phase !== "question" || game.qid === botQid) return;
+    botQid = game.qid;
+    const qid = game.qid, q = game.q(), lim = game.limitMs(), skill = game.setKey === "kids" ? 0.7 : 0.6;
+    BOTS.forEach((n, i) => {
+      const delay = 2000 + Math.random() * (lim - 5000);
+      setTimeout(() => {
+        if (game.qid !== qid || game.phase !== "question") return;
+        const right = Math.random() < skill;
+        const c = right ? q.a : [0, 1, 2, 3].filter(x => x !== q.a)[Math.floor(Math.random() * 3)];
+        game.answer("bot" + i, qid, c, Date.now() - game.qStart);
+      }, delay);
+    });
+  }
+
   function onGameChange(kind, id) {
     save();
+    botsAnswer();
     if (kind === "player") { queueMe(id); renderLight(); return; }
     if (kind === "all") { Object.keys(game.players).forEach(queueMe); publishState(true); }
     else publishState(false);
@@ -215,6 +235,7 @@
     if (saved) game.load(saved.g);
     conn.on(onMsg);
     render(); publishState(true);
+    if (Net.SOLO) { addBots(); try { parent.postMessage({ bt: "code", code }, location.origin); } catch (e) {} }
     setInterval(() => conn.pub("s", game.publicState(), true), 5000); // heartbeat for phones that missed an update
   }
   boot();

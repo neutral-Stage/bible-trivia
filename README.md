@@ -6,6 +6,10 @@ Two question sets are in `js/questions.js`: adults (15, last 3 worth double, 20 
 
 Tested with 120 simulated players at once. Each phone only receives the shared screen and its own result, so it stays light on slow connections.
 
+## Try it alone first
+
+Open `test.html`. It shows the big screen and a phone side by side on one device (on a phone, switch with the two tabs), with 7 pretend players who answer by themselves. Nothing goes over the internet, so you can check the questions, pictures, practice round and top 3 without anyone joining.
+
 ## Two ways to run it
 
 **1. Online (any network, phones on mobile data are fine)**

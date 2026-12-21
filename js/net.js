@@ -78,14 +78,37 @@
     });
   }
 
+  // ---- Solo test (test.html): everything inside one browser, no internet ----
+  var SOLO = /[?&]solo=1/.test(location.search);
+  function openSolo(code, onStatus, subs) {
+    var prefix = NS + code + "/", handlers = [], mine = {};
+    var bc = new BroadcastChannel("bt-solo-" + code);
+    var want = function (t) { return (subs || ["#"]).some(function (s) { return s === "#" ? t.indexOf(prefix) === 0 : t === prefix + s; }); };
+    var deliver = function (t, m) { if (want(t)) handlers.forEach(function (h) { h(t.slice(prefix.length), m); }); };
+    bc.onmessage = function (e) {
+      var d = e.data || {};
+      if (d.hello) { for (var t in mine) bc.postMessage({ t: t, m: mine[t] }); return; } // a newcomer: re-send what we keep
+      if (d.t && d.m !== null) deliver(d.t, d.m);
+    };
+    setTimeout(function () { bc.postMessage({ hello: 1 }); onStatus && onStatus("online"); }, 0);
+    return Promise.resolve({
+      mode: "solo",
+      on: function (h) { handlers.push(h); },
+      pub: function (sub, obj, retain) { var t = prefix + sub; if (retain) { if (obj === null) delete mine[t]; else mine[t] = obj; } if (obj !== null) bc.postMessage({ t: t, m: obj }); },
+      close: function () { bc.close(); }
+    });
+  }
+
   // subs: topics to listen to, relative to the game, e.g. ["s", "m/abc123"]. Host listens to ["j", "a"].
   function open(code, onStatus, subs) {
+    if (code.charAt(0) === "8") return openSolo(code, onStatus, subs);
     if (code.charAt(0) === "9") return openLocal(code, onStatus, subs);
     return openMqtt(code, onStatus, 8000, subs);
   }
 
   // Host: find a way to connect and make a code for it.
   function hostOpen(onStatus, subs) {
+    if (SOLO) { var sc = "8" + rnd(5); return openSolo(sc, onStatus, subs).then(function (c) { c.code = sc; return c; }); }
     return checkLocal().then(function (li) {
       if (li) { var code = "9" + rnd(5); return openLocal(code, onStatus, subs).then(function (c) { c.code = code; c.info = li; return c; }); }
       var i = 0;
@@ -98,5 +121,5 @@
     });
   }
 
-  root.Net = { open: open, hostOpen: hostOpen, checkLocal: checkLocal, uid: uid, BROKERS: BROKERS, NS: NS };
+  root.Net = { SOLO: SOLO, open: open, hostOpen: hostOpen, checkLocal: checkLocal, uid: uid, BROKERS: BROKERS, NS: NS };
 })(typeof self !== "undefined" ? self : this);
