@@ -75,8 +75,8 @@
       if (shownQid !== st.qid) { shownQid = st.qid; shownAt = performance.now(); picked = -1; clearInterval(ansTimer); }
       const answered = picked >= 0 || my.aq === st.qid;
       const pic = st.img && typeof PICTURES !== "undefined" && PICTURES[st.img];
-      view(`<div class="ptop"><span>${st.demo ? "অনুশীলন" : "প্রশ্ন"} ${bn(st.qi + 1)} / ${bn(st.n)}</span>${st.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}</div>
-        ${pic ? `<div class="ppic">${pic}</div>` : ""}
+      view(`<div class="ptop"><span>${st.demo ? "অনুশীলন" : "প্রশ্ন"} ${bn(st.qi + 1)} / ${bn(st.n)}</span><span class="badges">${UI.kindBadge(st.k)}${st.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}</span></div>
+        ${pic ? `<div class="ppic">${UI.fxPic(pic, st.k, st.fo, st.sec || 20, performance.now() - shownAt, !answered)}</div>` : ""}
         <div class="pq">${esc(st.q)}</div>
         <div class="pbtns ${answered ? "locked" : ""}" id="btns">${st.o.map((o, i) => `<button class="o${i} ${i === picked ? "pick" : ""}" data-i="${i}" ${answered ? "disabled" : ""}>${shape(i)}<span>${esc(o)}</span></button>`).join("")}</div>
         ${answered ? '<p class="msg">উত্তর পাঠানো হয়েছে। অপেক্ষা করুন…</p>' : ""}`, "q:" + st.qid + ":" + answered + ":" + picked);
@@ -90,7 +90,7 @@
       const head = ok === 1 ? "সঠিক!" : ok === 0 ? "ভুল উত্তর" : ok === -1 ? "সময় শেষ" : "ফলাফল আসছে…";
       const pts = ok === 1 ? "+" + bn(my.pts) + " নম্বর" + (st.demo ? " (অনুশীলন)" : "") : ok === -2 ? "" : "এবার কোনো নম্বর নেই";
       view(`<div class="result ${cls}"><p class="big">${head}</p><p class="pts">${pts}</p></div>
-        <div class="card"><p class="msg" style="margin:0">সঠিক উত্তর</p><p class="pq" style="margin:6px 0 0">${esc(st.o[st.a])}</p>${st.ref ? `<p class="msg" style="margin:4px 0 0">${esc(st.ref)}</p>` : ""}</div>
+        <div class="card"><p class="msg" style="margin:0">সঠিক উত্তর</p><p class="pq" style="margin:6px 0 0">${esc(st.o[st.a])}</p>${st.ref ? `<p class="msg" style="margin:4px 0 0">${esc(st.ref)}</p>` : ""}${st.x ? `<p class="why" style="margin:8px 0 0"><b>সূত্র:</b> ${esc(st.x)}</p>` : ""}</div>
         ${st.demo ? '<p class="msg">এটা অনুশীলন, তাই নম্বর গোনা হবে না।</p>' : statBox()}`, "r:" + st.qid + ":" + ok + ":" + my.sc + ":" + my.rk);
       return;
     }

@@ -10,5 +10,14 @@
   ];
   function shape(i) { return '<span class="shape">' + SHAPES[i] + "</span>"; }
   var TROPHY = '<svg viewBox="0 0 64 64" width="90" height="90" aria-hidden="true"><path fill="#f6b93b" d="M18 6h28v6h10v6c0 8-6 14-13 15-2 5-5 8-9 9v8h8v6H22v-6h8v-8c-4-1-7-4-9-9C14 32 8 26 8 18v-6h10zm-4 12c0 4 3 8 6 9-1-3-2-6-2-9zm36 0h-4c0 3-1 6-2 9 3-1 6-5 6-9z"/></svg>';
-  root.UI = { bn: bn, esc: esc, shape: shape, TROPHY: TROPHY, $: function (id) { return document.getElementById(id); } };
+  // Question kinds: label shown on the big screen and phones; blur and zoom pictures clear up as the timer runs.
+  var KINDS = { pic: "ছবির সূত্র", blur: "ঝাপসা ছবি", zoom: "জুম আউট", who: "কে বলেছিলেন?", num: "সংখ্যার খেলা", odd: "কোনটা ভুল?", first: "কোনটা আগে?" };
+  function kindBadge(k) { return KINDS[k] ? '<span class="badge kind k-' + k + '">' + KINDS[k] + "</span>" : ""; }
+  // Wrap a picture; while the question runs, blur/zoom kinds animate over `sec` seconds, already `elapsedMs` in.
+  function fxPic(pic, k, fo, sec, elapsedMs, live) {
+    var fx = live && (k === "blur" || k === "zoom") ? " fx-" + k : "";
+    var st = fx ? ' style="--dur:' + Math.max(1, sec * 0.85).toFixed(1) + "s;--delay:-" + (Math.max(0, elapsedMs) / 1000).toFixed(2) + "s" + (fo ? ";--fo:" + String(fo).replace(/[^0-9% .]/g, "") : "") + '"' : "";
+    return '<div class="fxw' + fx + '"' + st + ">" + pic + "</div>";
+  }
+  root.UI = { bn: bn, esc: esc, shape: shape, TROPHY: TROPHY, KINDS: KINDS, kindBadge: kindBadge, fxPic: fxPic, $: function (id) { return document.getElementById(id); } };
 })(typeof self !== "undefined" ? self : this);

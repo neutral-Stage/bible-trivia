@@ -128,14 +128,15 @@
     $("main").innerHTML = `
       <div class="qhead">
         <p class="qtext">${esc(q.t)}</p>
-        ${game.demo ? '<span class="badge">অনুশীলন</span>' : ""}${q.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}
+        <span class="badges">${UI.kindBadge(q.k)}${game.demo ? '<span class="badge">অনুশীলন</span>' : ""}${q.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}</span>
         ${rev ? "" : '<div class="timer" id="timer" style="--p:100"><b id="tnum"></b></div>'}
       </div>
-      <div class="qbody ${pic ? "" : "nopic"}">${pic ? `<div class="qpic">${pic}</div>` : ""}
+      <div class="qbody ${pic ? "" : "nopic"}">${pic ? `<div class="qpic">${UI.fxPic(pic, q.k, q.fo, game.set.seconds || 20, Date.now() - game.qStart, !rev)}</div>` : ""}
       <div class="opts">${q.o.map((o, i) => `
         <div class="opt o${i} ${rev ? (i === q.a ? "right" : "dim") : ""}">${shape(i)}<span>${esc(o)}</span>
           ${rev ? `<span class="n">${bn(game.counts[i])} জন</span><span class="bar" style="width:${game.counts[i] / max * 100}%"></span>` : ""}
         </div>`).join("")}</div></div>
+      ${rev && q.x ? `<p class="why"><b>সূত্র:</b> ${esc(q.x)}</p>` : ""}
       <div class="foot">
         ${rev ? `<span class="ref">${esc(q.ref || "")}</span>` : `<span>উত্তর দিয়েছেন: <b id="acount">${bn(game.answeredCount())}</b> / ${bn(total)}</span>`}
         <span class="grow"></span>
