@@ -168,16 +168,83 @@
     $("next").onclick = () => game.next();
   }
 
+  // ---------- Results: one place at a time, confetti each time, then everyone ----------
+  const PLACE_WORD = { 1: "প্রথম", 2: "দ্বিতীয়", 3: "তৃতীয়" };
+  let drum = false, lastFin = -1, scrollTimer = null;
+
   function finalScreen() {
-    const r = game.ranking(), P = (k) => { const id = r[k - 1]; if (!id) return `<div class="pod p${k}"></div>`; const p = game.players[id];
-      return `<div class="pod p${k}" id="pod${k}"><div class="nm">${esc(p.name)}</div><div class="sc">${bn(p.score)} নম্বর</div><div class="blk">${bn(k)}</div></div>`; };
-    $("main").innerHTML = `<h2 class="final-title">বিজয়ী</h2>
-      <div class="podium">${P(2)}${P(1)}${P(3)}</div>
-      <div class="rest">${r.slice(3, 10).map((id, i) => `<span>${bn(i + 4)}. ${esc(game.players[id].name)} (${bn(game.players[id].score)})</span>`).join("")}</div>
-      <div class="foot"><span class="grow"></span><button class="btn ghost" id="again">আবার খেলুন (একই খেলোয়াড়)</button></div>`;
-    [3, 2, 1].forEach((k, i) => setTimeout(() => { const el = $("pod" + k); if (el) el.classList.add("show"); }, 600 + i * 1400));
+    lastFin = -1; drum = false; stopScroll();
+    const r = game.ranking(), P = (k) => { const id = r[k - 1]; if (!id) return `<div class="pod p${k} empty"></div>`; const p = game.players[id];
+      return `<div class="pod p${k}" id="pod${k}"><div class="who"><div class="q">?</div><div class="nm">${esc(p.name)}</div><div class="sc">${bn(p.score)} নম্বর</div></div><div class="blk">${bn(k)}</div></div>`; };
+    $("main").innerHTML = `<h2 class="final-title" id="ftitle">ফলাফল ঘোষণা</h2>
+      <div class="podium" id="podium">${P(2)}${P(1)}${P(3)}</div>
+      <p class="announce" id="announce" aria-live="polite"></p>
+      <div class="allwrap hide" id="allwrap"><h3>সবার ফলাফল</h3><div class="all" id="all"></div></div>
+      <div class="foot"><span class="grow"></span><button class="btn" id="fnext"></button><button class="btn ghost hide" id="again">আবার খেলুন (একই খেলোয়াড়)</button></div>`;
+    $("fnext").onclick = finalStep;
     $("again").onclick = () => game.restart();
+    finalUpdate();
   }
+
+  // Presenter presses the button (or Space): a short drumroll, then the name appears.
+  function finalStep() {
+    if (drum || !game || game.phase !== "final" || game.fin >= 4) return;
+    const place = game.nextPlace();
+    if (!place) { game.revealNext(); return; }
+    drum = true;
+    const el = $("pod" + place);
+    if (el) el.classList.add("drum");
+    $("announce").innerHTML = `${PLACE_WORD[place]} স্থান অধিকার করেছেন<span class="dots"><i>.</i><i>.</i><i>.</i></span>`;
+    $("fnext").disabled = true;
+    setTimeout(() => { drum = false; if (el) el.classList.remove("drum"); if (game.phase === "final") game.revealNext(); }, place === 1 ? 2600 : 1800);
+  }
+
+  function celebrate(k) {
+    const el = $("pod" + k); if (!el || !window.Confetti) return;
+    const b = el.getBoundingClientRect(), x = (b.left + b.width / 2) / innerWidth, y = (b.top + b.height * 0.35) / innerHeight;
+    if (k === 1) { Confetti.burst({ x, y, count: 260, power: 1.4, spread: 2 }); setTimeout(() => Confetti.rain({ count: 180 }), 450); }
+    else Confetti.burst({ x, y, count: 150, power: 1.05 });
+  }
+
+  function finalUpdate() {
+    if (!$("podium") || game.fin === lastFin) return;
+    const fresh = lastFin < 0; lastFin = game.fin;
+    const r = game.ranking();
+    let newest = 0;
+    [1, 2, 3].forEach((k) => {
+      const el = $("pod" + k); if (!el || !game.placeShown(k) || el.classList.contains("on")) return;
+      el.classList.add("on"); newest = k;
+      if (!fresh && game.fin <= 3) celebrate(k); // a reload mid-reveal shows names without confetti
+    });
+    const next = game.nextPlace(), btn = $("fnext");
+    btn.disabled = false;
+    if (game.fin === 0) $("announce").textContent = "কে কে জিতলেন? চলুন দেখি!";
+    else if (game.fin <= 3 && newest) $("announce").innerHTML = `অভিনন্দন, <b>${esc(game.players[r[newest - 1]].name)}</b>!`;
+    btn.textContent = next ? `${PLACE_WORD[next]} স্থান ঘোষণা করুন` : "সবার তালিকা দেখুন";
+    if (game.fin >= 4) {
+      $("ftitle").textContent = "বিজয়ীদের অভিনন্দন!";
+      $("announce").classList.add("hide");
+      $("podium").classList.add("small");
+      btn.classList.add("hide"); $("again").classList.remove("hide");
+      $("allwrap").classList.remove("hide");
+      $("all").innerHTML = r.map((id, i) => `<div class="arow${i < 3 ? " top" : ""}" style="animation-delay:${Math.min(i, 40) * 35}ms"><b>${bn(i + 1)}</b><span>${esc(game.players[id].name)}</span><em>${bn(game.players[id].score)}</em></div>`).join("");
+      startScroll();
+    }
+  }
+
+  // A long list scrolls by itself on the projector, pausing at each end.
+  function startScroll() {
+    stopScroll();
+    let wait = 90, dir = 1;
+    scrollTimer = setInterval(() => {
+      const el = $("all"); if (!el) return stopScroll();
+      if (el.scrollHeight - el.clientHeight < 4) return;
+      if (wait > 0) { wait--; return; }
+      if (dir > 0) { el.scrollTop += 1; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) { dir = -1; wait = 90; } }
+      else { el.scrollTop = 0; dir = 1; wait = 90; }
+    }, 33);
+  }
+  function stopScroll() { if (scrollTimer) clearInterval(scrollTimer); scrollTimer = null; }
 
   function setMeta() {
     $("title").textContent = game.set.title;
@@ -187,6 +254,7 @@
   // Cheap update for answers and joins, no full redraw
   function renderLight() {
     if (game.phase === "question") { const a = $("acount"); if (a) a.textContent = bn(game.answeredCount()); }
+    if (game.phase === "final") finalUpdate();
   }
   function render() {
     setMeta();
@@ -194,6 +262,7 @@
     if (game.phase === "lobby" && key === lastKey && $("chips") && game.setKey === lastSet) { lobbyPeople(); return; }
     if (key === lastKey && game.setKey === lastSet) { renderLight(); return; }
     lastKey = key; lastSet = game.setKey;
+    if (game.phase !== "final") stopScroll();
     if (game.phase === "lobby") lobby();
     else if (game.phase === "question" || game.phase === "reveal") questionScreen();
     else if (game.phase === "board") boardScreen();
@@ -210,7 +279,8 @@
     if (!game || e.target.tagName === "INPUT") return;
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
       if (game.phase === "lobby") { if (game.count()) game.start(!game.demoDone && (game.set.demo || []).length > 0); }
-      else if (game.phase !== "final") game.next();
+      else if (game.phase === "final") finalStep();
+      else game.next();
       e.preventDefault();
     }
   });

@@ -55,6 +55,7 @@
     render();
   }
 
+  let celebrated = "";
   function view(html, key) { if (key && key === lastView) return; lastView = key || ""; $("screen").innerHTML = html; }
 
   function statBox() {
@@ -95,11 +96,21 @@
     }
     if (st.ph === "board") { view(`<p class="big">অর্ধেক পথ শেষ!</p>${statBox()}<p class="msg">বড় পর্দায় সেরা ৫ জনকে দেখুন।</p>`, "b:" + my.sc + ":" + my.rk); return; }
     if (st.ph === "final") {
-      const top3 = my.rk >= 1 && my.rk <= 3;
-      view(`${top3 ? `<div class="trophy">${TROPHY}</div><p class="big">অভিনন্দন!<br>আপনি ${bn(my.rk)} নম্বর স্থানে!</p>` : `<p class="big">খেলা শেষ!</p>`}
-        ${statBox()}
-        <div class="card"><p class="msg" style="margin:0 0 8px">বিজয়ী</p>${(st.top || []).slice(0, 3).map((t, i) => `<div class="row" style="font-size:20px;padding:8px 14px;margin-bottom:6px"><span class="r">${bn(i + 1)}</span><span class="nm">${esc(t[0])}</span><span class="sc">${bn(t[1])}</span></div>`).join("")}</div>
-        <p class="msg">অংশ নেওয়ার জন্য ধন্যবাদ। ঈশ্বর আপনাকে আশীর্বাদ করুন।</p>`, "f:" + my.sc + ":" + my.rk);
+      const fs = st.fs || 0, top = st.top || [];
+      const mine = my.rk >= 1 && my.rk <= 3 && !!top[my.rk - 1]; // my place has been announced on the big screen
+      const won = top.map((t, i) => t ? `<div class="row" style="font-size:20px;padding:8px 14px;margin-bottom:6px"><span class="r">${bn(i + 1)}</span><span class="nm">${esc(t[0])}</span><span class="sc">${bn(t[1])}</span></div>` : "").join("");
+      let html;
+      if (mine) html = `<div class="trophy">${TROPHY}</div><p class="big">অভিনন্দন!<br>আপনি ${bn(my.rk)} নম্বর স্থানে!</p>${statBox()}`;
+      else if (fs < 4) html = `<p class="big">ফলাফল ঘোষণা চলছে…</p><p class="msg">বড় পর্দার দিকে তাকান!</p>`;
+      else html = `<p class="big">খেলা শেষ!</p>${statBox()}`;
+      if (won) html += `<div class="card"><p class="msg" style="margin:0 0 8px">বিজয়ী</p>${won}</div>`;
+      if (fs >= 4) html += `<p class="msg">অংশ নেওয়ার জন্য ধন্যবাদ। ঈশ্বর আপনাকে আশীর্বাদ করুন।</p>`;
+      view(html, "f:" + fs + ":" + (mine ? 1 : 0) + ":" + my.sc + ":" + my.rk);
+      if (mine && celebrated !== st.qid && window.Confetti) {
+        celebrated = st.qid;
+        Confetti.burst({ x: 0.5, y: 0.45, count: my.rk === 1 ? 220 : 140, power: 1.1, spread: 2 });
+        if (navigator.vibrate) try { navigator.vibrate([60, 60, 120]); } catch (e) {}
+      }
     }
   }
 

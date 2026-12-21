@@ -17,11 +17,14 @@
     this.counts = [0, 0, 0, 0];
     this.players = {};
     this.boardShown = false;
+    this.fin = 0;           // results reveal step: 0 nothing shown, 1-3 one place each (see REVEAL), 4 full list
     this.seq = 0;
     this._t = null;
   }
   var G = Game.prototype;
   var MAX_PLAYERS = 300;
+  var REVEAL = [3, 2, 1]; // order the places are announced in
+  Game.REVEAL = REVEAL;
 
   G.qs = function () { return this.demo ? (this.set.demo || []) : this.set.questions; };
   G.n = function () { return this.qs().length; };
@@ -135,13 +138,30 @@
           this.resetScores();
           return this.changed("all");
         }
-        this.phase = "final"; return this.changed("all");
+        this.phase = "final"; this.fin = 0; return this.changed("all");
       }
       if (!this.demo && this.qi === this.half() && !this.boardShown) { this.boardShown = true; this.phase = "board"; return this.changed("state"); }
       return this.question(this.qi + 1);
     }
     if (this.phase === "board") return this.question(this.qi + 1);
+    if (this.phase === "final") return this.revealNext();
   };
+
+  // Results: announce one place per step, skipping places nobody holds, then the full list.
+  G.revealNext = function () {
+    if (this.phase !== "final" || this.fin >= 4) return false;
+    var n = this.count();
+    do { this.fin++; } while (this.fin <= 3 && REVEAL[this.fin - 1] > n);
+    this.changed("state");
+    return true;
+  };
+  // Next place to be announced, or 0 when the next step is the full list.
+  G.nextPlace = function () {
+    var n = this.count();
+    for (var s = this.fin + 1; s <= 3; s++) if (REVEAL[s - 1] <= n) return REVEAL[s - 1];
+    return 0;
+  };
+  G.placeShown = function (place) { return this.fin >= 4 || REVEAL.indexOf(place) < this.fin; };
 
   // Ranking: score high first; tie -> less total answer time on correct answers; tie -> joined earlier.
   G.ranking = function () {
@@ -159,14 +179,18 @@
     var s = { v: 2, seq: this.seq, ph: this.phase, demo: this.demo ? 1 : 0, dd: this.demoDone ? 1 : 0, set: this.setKey, title: this.set.title, n: this.n(), qi: this.qi, qid: this.qid, sec: this.set.seconds || 20, np: this.count() };
     if (q && this.phase !== "lobby") { s.q = q.t; s.o = q.o; s.dbl = !!q.dbl; if (q.img) s.img = q.img; }
     if (q && (this.phase === "reveal" || this.phase === "board" || this.phase === "final")) { s.a = q.a; s.ref = q.ref || ""; s.cnt = this.counts; }
-    if (this.phase === "board" || this.phase === "final") {
-      var self = this;
-      s.top = this.ranking().slice(0, this.phase === "final" ? 10 : 5).map(function (id) { return [self.players[id].name, self.players[id].score]; });
+    var self = this;
+    if (this.phase === "board") {
+      s.top = this.ranking().slice(0, 5).map(function (id) { return [self.players[id].name, self.players[id].score]; });
+    }
+    if (this.phase === "final") { // only places already announced, so phones can't spoil the reveal
+      s.fs = this.fin;
+      s.top = this.ranking().slice(0, 3).map(function (id, i) { return self.placeShown(i + 1) ? [self.players[id].name, self.players[id].score] : null; });
     }
     return s;
   };
   // Key that changes only when phones need a new shared message (not on every answer).
-  G.publicKey = function () { return [this.phase, this.qid, this.setKey, this.demo, this.demoDone, this.count()].join("|"); };
+  G.publicKey = function () { return [this.phase, this.qid, this.setKey, this.demo, this.demoDone, this.count(), this.fin].join("|"); };
 
   // One player's own info: name, score, rank, answered this question, last result.
   G.personal = function (id) {
@@ -178,17 +202,17 @@
   // Play again with the same people.
   G.restart = function () {
     this.timer.clear(this._t);
-    this.phase = "lobby"; this.demo = false; this.demoDone = false; this.qi = -1; this.qid = ""; this.boardShown = false;
+    this.phase = "lobby"; this.demo = false; this.demoDone = false; this.qi = -1; this.qid = ""; this.boardShown = false; this.fin = 0;
     this.resetScores();
     this.changed("all");
   };
 
   G.save = function () {
-    return { setKey: this.setKey, phase: this.phase, demo: this.demo, demoDone: this.demoDone, qi: this.qi, qid: this.qid, qStart: this.qStart, counts: this.counts, players: this.players, boardShown: this.boardShown, seq: this.seq };
+    return { setKey: this.setKey, phase: this.phase, demo: this.demo, demoDone: this.demoDone, qi: this.qi, qid: this.qid, qStart: this.qStart, counts: this.counts, players: this.players, boardShown: this.boardShown, fin: this.fin, seq: this.seq };
   };
   G.load = function (d) {
     var self = this;
-    ["phase", "demo", "demoDone", "qi", "qid", "qStart", "counts", "players", "boardShown", "seq"].forEach(function (k) { if (d[k] !== undefined) self[k] = d[k]; });
+    ["phase", "demo", "demoDone", "qi", "qid", "qStart", "counts", "players", "boardShown", "fin", "seq"].forEach(function (k) { if (d[k] !== undefined) self[k] = d[k]; });
     if (this.phase === "question") this.reveal(); // resumed mid-question: show the answer
   };
 
