@@ -301,13 +301,13 @@
   }
   function render() {
     setMeta();
+    if (game.phase === "lobby" && introStep >= 0) { if (introStep !== lastIntro) intro(); else { const c = $("icount"); if (c) c.textContent = bn(game.count()); } return; }
+    if (lastIntro >= 0 || introStep >= 0) { introStep = -1; lastIntro = -1; lastKey = ""; }
     const key = game.phase + ":" + game.qi + ":" + game.demo + ":" + game.demoDone;
     if (game.phase === "lobby" && key === lastKey && $("chips") && game.setKey === lastSet) { lobbyPeople(); return; }
     if (key === lastKey && game.setKey === lastSet) { renderLight(); return; }
     lastKey = key; lastSet = game.setKey;
     if (game.phase !== "final") stopScroll();
-    if (game.phase === "lobby" && introStep >= 0) { if (introStep !== lastIntro) intro(); else { const c = $("icount"); if (c) c.textContent = bn(game.count()); } return; }
-    if (lastIntro >= 0) { lastIntro = -1; lastKey = ""; }
     if (game.phase === "lobby") lobby();
     else if (game.phase === "question" || game.phase === "reveal") questionScreen();
     else if (game.phase === "board") boardScreen();
