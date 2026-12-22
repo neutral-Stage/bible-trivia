@@ -183,3 +183,21 @@ button:disabled{opacity:.45;cursor:default}
 .card .why b{color:var(--red)}
 .ptop .badges{gap:6px}.ptop .badge{font-size:13px}
 .qpic .fxw,.ppic .fxw{width:100%}
+
+/* how-to-play slides and practice tips */
+.intro{display:flex;flex-direction:column;gap:clamp(12px,2vh,22px);flex:1;max-width:1200px;width:100%;margin:0 auto}
+.idots{display:flex;gap:8px;justify-content:center}.idots span{width:12px;height:12px;border-radius:50%;background:rgba(247,240,226,.25)}.idots span.on{background:var(--gold)}
+.ititle{margin:0;text-align:center;color:var(--gold);font-size:clamp(28px,3vw + 10px,60px)}
+.ibody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2vh,24px)}
+.ilead{margin:0;text-align:center;font-size:clamp(19px,1.6vw + 9px,36px);line-height:1.4}
+.isteps{display:grid;gap:clamp(10px,1.6vh,18px)}
+.istep{display:flex;gap:clamp(12px,1.4vw,22px);align-items:center;padding:clamp(12px,1.6vh,20px) clamp(16px,2vw,28px);font-size:clamp(18px,1.5vw + 8px,34px);line-height:1.35}
+.istep b{flex:none;width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;background:var(--gold);font-family:var(--head)}
+.idemo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.2vw,18px)}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(8px,1.2vw,16px)}
+.kcard{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 18px;font-size:clamp(16px,1vw + 9px,24px);line-height:1.35}
+.kcard .badge{font-size:clamp(15px,.9vw + 8px,22px)}
+.tip{margin:0;font-size:clamp(16px,1.1vw + 9px,26px);background:var(--paper);color:var(--ink);border-radius:14px 16px 13px 17px;padding:.4em .9em;box-shadow:var(--shadow)}
+.tip b{color:var(--red);font-family:var(--head)}
+.ptip{margin:0;text-align:center;font-size:15px;background:var(--paper);color:var(--ink);border-radius:12px;padding:6px 10px}
+@media (max-width:560px){.idemo{grid-template-columns:1fr}}

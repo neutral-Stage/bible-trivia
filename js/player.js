@@ -67,7 +67,7 @@
     if (!my) { view(`<div class="center"><p class="msg">আপনাকে খেলায় যুক্ত করা হচ্ছে…</p></div>`, "joining"); return; }
     if (st.ph === "lobby") {
       view(`<div class="center"><div><p class="big">আপনি যুক্ত হয়েছেন!</p><p class="msg">${esc(my.n)}</p>
-        ${st.dd ? '<p class="msg">অনুশীলন শেষ! এবার আসল খেলা শুরু হবে।</p>' : '<p class="msg">বড় পর্দার দিকে তাকিয়ে থাকুন। খেলা শীঘ্রই শুরু হবে।</p>'}
+        ${st.dd ? '<p class="msg">অনুশীলন শেষ! এবার আসল খেলা শুরু হবে।</p>' : '<p class="msg">বড় পর্দার দিকে তাকিয়ে থাকুন। প্রথমে খেলার নিয়ম আর অনুশীলন, তারপর আসল খেলা।</p>'}
         <p class="msg">এখন পর্যন্ত ${bn(st.np)} জন</p></div></div>`, "lobby:" + st.np + my.n + st.dd);
       return;
     }
@@ -77,7 +77,7 @@
       const pic = st.img && typeof PICTURES !== "undefined" && PICTURES[st.img];
       view(`<div class="ptop"><span>${st.demo ? "অনুশীলন" : "প্রশ্ন"} ${bn(st.qi + 1)} / ${bn(st.n)}</span><span class="badges">${UI.kindBadge(st.k)}${st.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}</span></div>
         ${pic ? `<div class="ppic">${UI.fxPic(pic, st.k, st.fo, st.sec || 20, performance.now() - shownAt, !answered)}</div>` : ""}
-        <div class="pq">${esc(st.q)}</div>
+        <div class="pq">${esc(st.q)}</div>${st.tip ? `<p class="ptip">${esc(st.tip)}</p>` : ""}
         <div class="pbtns ${answered ? "locked" : ""}" id="btns">${st.o.map((o, i) => `<button class="o${i} ${i === picked ? "pick" : ""}" data-i="${i}" ${answered ? "disabled" : ""}>${shape(i)}<span>${esc(o)}</span></button>`).join("")}</div>
         ${answered ? '<p class="msg">উত্তর পাঠানো হয়েছে। অপেক্ষা করুন…</p>' : ""}`, "q:" + st.qid + ":" + answered + ":" + picked);
       if (!answered) $("btns").querySelectorAll("button").forEach((b) => b.onclick = () => pick(+b.dataset.i));

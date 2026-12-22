@@ -177,7 +177,7 @@
   G.publicState = function () {
     var q = this.q();
     var s = { v: 2, seq: this.seq, ph: this.phase, demo: this.demo ? 1 : 0, dd: this.demoDone ? 1 : 0, set: this.setKey, title: this.set.title, n: this.n(), qi: this.qi, qid: this.qid, sec: this.set.seconds || 20, np: this.count() };
-    if (q && this.phase !== "lobby") { s.q = q.t; s.o = q.o; s.dbl = !!q.dbl; if (q.img) s.img = q.img; if (q.k) s.k = q.k; if (q.fo) s.fo = q.fo; }
+    if (q && this.phase !== "lobby") { s.q = q.t; s.o = q.o; s.dbl = !!q.dbl; if (q.img) s.img = q.img; if (q.k) s.k = q.k; if (q.fo) s.fo = q.fo; if (this.demo && q.tip) s.tip = q.tip; }
     if (q && (this.phase === "reveal" || this.phase === "board" || this.phase === "final")) { s.a = q.a; s.ref = q.ref || ""; if (q.x) s.x = q.x; s.cnt = this.counts; }
     var self = this;
     if (this.phase === "board") {

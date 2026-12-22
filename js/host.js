@@ -98,8 +98,9 @@
           <div class="chips" id="chips"></div>
           ${game.demoDone ? '<p class="ref" style="margin:18px 0 0">অনুশীলন শেষ! সবার নম্বর আবার শূন্য থেকে শুরু হবে। এবার আসল খেলা।</p>' : ""}
           <div class="actions">
-            ${hasDemo ? `<button class="btn ${game.demoDone ? "ghost" : ""}" id="practice">অনুশীলন (${bn(hasDemo)}টি প্রশ্ন)</button>` : ""}
-            <button class="btn ${hasDemo && !game.demoDone ? "ghost" : ""}" id="start">আসল খেলা শুরু করুন</button>
+            ${game.demoDone ? "" : `<button class="btn" id="howto">কীভাবে খেলবেন</button>`}
+            ${hasDemo ? `<button class="btn ${game.demoDone ? "" : "ghost"}" id="practice">অনুশীলন (${bn(hasDemo)}টি প্রশ্ন)</button>` : ""}
+            <button class="btn ${!game.demoDone ? "ghost" : ""}" id="start">আসল খেলা শুরু করুন</button>
           </div>
           <p class="msg" style="text-align:left;margin-top:16px">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর। অনুশীলনের নম্বর গোনা হবে না।</p>
         </div>
@@ -109,8 +110,48 @@
     $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => game.setQuestions(QUESTION_SETS[b.dataset.set], b.dataset.set));
     $("start").onclick = () => { if (game.count()) game.start(false); };
     if ($("practice")) $("practice").onclick = () => { if (game.count()) game.start(true); };
+    if ($("howto")) $("howto").onclick = () => { introStep = 0; lastIntro = -1; render(); };
     lobbyPeople();
   }
+  // ---------- How to play: a few big, simple slides before the practice round ----------
+  let introStep = -1, lastIntro = -1;
+  const KIND_HELP = [
+    ["pic", "ছবিটা উত্তর নয়, শুধু ইঙ্গিত। ছবি দেখে ঘটনাটা মনে করুন।"],
+    ["blur", "ছবি ঝাপসা থেকে ধীরে ধীরে পরিষ্কার হয়। আগে চিনলে বেশি নম্বর।"],
+    ["zoom", "ছবি খুব কাছ থেকে শুরু হয়ে ধীরে ধীরে পুরোটা দেখায়।"],
+    ["who", "বাইবেলের একটা কথা দেওয়া থাকে। কে বলেছিলেন বাছুন।"],
+    ["num", "উত্তরগুলো সংখ্যা। কাছাকাছি সংখ্যা থেকে ঠিকটা বাছুন।"],
+    ["odd", "চারটার তিনটা ঠিক, একটা ভুল। ভুলটাই চাপুন।"],
+    ["first", "কয়েকটা ঘটনা থেকে কোনটা আগে বা পরে ঘটেছিল বাছুন।"]
+  ];
+  function introSlides() {
+    const sec = bn(game.set.seconds || 20), demo = bn((game.set.demo || []).length);
+    return [
+      ["১. যোগ দিন", `<div class="isteps"><div class="paper istep"><b>১</b>ফোনে QR কোড স্ক্যান করুন, বা ঠিকানায় গিয়ে ৬ অঙ্কের গেম কোডটা লিখুন।</div><div class="paper istep"><b>২</b>নিজের নাম লিখে "যোগ দিন" চাপুন।</div><div class="paper istep"><b>৩</b>বড় পর্দায় আপনার নাম উঠলেই আপনি খেলায় আছেন। এখন পর্যন্ত <span id="icount">${bn(game.count())}</span> জন।</div></div>`],
+      ["২. কীভাবে উত্তর দেবেন", `<p class="ilead">প্রশ্ন আর ছবি বড় পর্দায় আসবে। ফোনে একই রং আর আকারের ৪টা বোতাম আসবে। ঠিক উত্তরের বোতামটা চাপুন।</p><div class="idemo">${[0, 1, 2, 3].map(i => `<div class="opt o${i}">${shape(i)}<span>${["লাল ত্রিভুজ", "নীল হীরা", "হলুদ গোল", "সবুজ চৌকো"][i]}</span></div>`).join("")}</div><p class="ilead">প্রতিটা প্রশ্নে ${sec} সেকেন্ড। একবার চাপলে আর বদলানো যায় না।</p>`],
+      ["৩. নম্বর কীভাবে পাবেন", `<div class="isteps"><div class="paper istep"><b>✓</b>ঠিক উত্তরে ৫০০ থেকে ১০০০ নম্বর। যত তাড়াতাড়ি, তত বেশি।</div><div class="paper istep"><b>✗</b>ভুল উত্তর বা সময় শেষ হলে ০ নম্বর। কোনো নম্বর কাটা যায় না।</div><div class="paper istep"><b>২×</b>"দ্বিগুণ নম্বর" লেখা প্রশ্নে নম্বর দ্বিগুণ।</div><div class="paper istep"><b>=</b>নম্বর সমান হলে যিনি মোট কম সময়ে ঠিক উত্তর দিয়েছেন, তিনি এগিয়ে।</div></div>`],
+      ["৪. ৭ রকম প্রশ্ন", `<div class="kinds">${KIND_HELP.map(([k, t]) => `<div class="paper kcard">${UI.kindBadge(k)}<span>${esc(t)}</span></div>`).join("")}</div>`],
+      ["৫. শেষে ফলাফল", `<div class="isteps"><div class="paper istep"><b>½</b>খেলার অর্ধেকে বড় পর্দায় সেরা ৫ জনকে দেখানো হবে।</div><div class="paper istep"><b>🏆</b>শেষে একে একে তৃতীয়, দ্বিতীয়, প্রথম স্থান ঘোষণা, তারপর সবার তালিকা।</div><div class="paper istep"><b>▶</b>এখন ${demo}টা অনুশীলন প্রশ্ন, প্রতিটা এক রকম। অনুশীলনের নম্বর গোনা হবে না।</div></div>`]
+    ];
+  }
+  function intro() {
+    const sl = introSlides(); introStep = Math.min(introStep, sl.length - 1); lastIntro = introStep;
+    const last = introStep === sl.length - 1;
+    $("main").innerHTML = `<div class="intro">
+      <div class="idots">${sl.map((_, i) => `<span class="${i === introStep ? "on" : ""}"></span>`).join("")}</div>
+      <h2 class="ititle">${sl[introStep][0]}</h2>
+      <div class="ibody">${sl[introStep][1]}</div>
+      <div class="foot"><button class="btn ghost" id="iback">${introStep ? "পিছনে" : "লবিতে ফিরুন"}</button><span class="grow"></span>
+        <button class="btn" id="inext">${last ? (game.count() ? "অনুশীলন শুরু করুন" : "লবিতে ফিরুন") : "পরের ধাপ"}</button></div></div>`;
+    $("iback").onclick = () => { introStep = introStep ? introStep - 1 : -1; render(); };
+    $("inext").onclick = introNext;
+  }
+  function introNext() {
+    if (introStep < introSlides().length - 1) { introStep++; render(); return; }
+    introStep = -1; lastKey = "";
+    if (game.count() && (game.set.demo || []).length) game.start(true); else render();
+  }
+
   function lobbyPeople() {
     const ids = Object.keys(game.players);
     $("pcount").textContent = bn(ids.length);
@@ -131,6 +172,7 @@
         <span class="badges">${UI.kindBadge(q.k)}${game.demo ? '<span class="badge">অনুশীলন</span>' : ""}${q.dbl ? '<span class="badge">দ্বিগুণ নম্বর</span>' : ""}</span>
         ${rev ? "" : '<div class="timer" id="timer" style="--p:100"><b id="tnum"></b></div>'}
       </div>
+      ${game.demo && q.tip ? `<p class="tip"><b>${esc(UI.KINDS[q.k] || "")}:</b> ${esc(q.tip)}</p>` : ""}
       <div class="qbody ${pic ? "" : "nopic"}">${pic ? `<div class="qpic">${UI.fxPic(pic, q.k, q.fo, game.set.seconds || 20, Date.now() - game.qStart, !rev)}</div>` : ""}
       <div class="opts">${q.o.map((o, i) => `
         <div class="opt o${i} ${rev ? (i === q.a ? "right" : "dim") : ""}">${shape(i)}<span>${esc(o)}</span>
@@ -264,6 +306,8 @@
     if (key === lastKey && game.setKey === lastSet) { renderLight(); return; }
     lastKey = key; lastSet = game.setKey;
     if (game.phase !== "final") stopScroll();
+    if (game.phase === "lobby" && introStep >= 0) { if (introStep !== lastIntro) intro(); else { const c = $("icount"); if (c) c.textContent = bn(game.count()); } return; }
+    if (lastIntro >= 0) { lastIntro = -1; lastKey = ""; }
     if (game.phase === "lobby") lobby();
     else if (game.phase === "question" || game.phase === "reveal") questionScreen();
     else if (game.phase === "board") boardScreen();
@@ -279,7 +323,8 @@
   document.addEventListener("keydown", (e) => {
     if (!game || e.target.tagName === "INPUT") return;
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
-      if (game.phase === "lobby") { if (game.count()) game.start(!game.demoDone && (game.set.demo || []).length > 0); }
+      if (game.phase === "lobby" && introStep >= 0) introNext();
+      else if (game.phase === "lobby") { if (game.count()) game.start(!game.demoDone && (game.set.demo || []).length > 0); }
       else if (game.phase === "final") finalStep();
       else game.next();
       e.preventDefault();
