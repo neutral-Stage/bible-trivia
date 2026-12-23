@@ -104,7 +104,7 @@
       <div class="bq-side"><p class="bq-step"><b>১</b> ফোনের ক্যামেরা QR-এর দিকে ধরুন, লিংক এলে চাপুন।</p>
       <p class="bq-step"><b>২</b> না হলে ব্রাউজারে লিখুন:</p><p class="bq-addr">${esc(joinAddr).replace("/", "/<wbr>")}</p>
       <p class="bq-step"><b>৩</b> তারপর এই কোড দিন:</p><p class="bq-code">${bn(code)}</p><p class="bq-en">${enDigits(code)}</p>
-      <p class="bq-close">ফিরতে যেকোনো জায়গায় চাপুন</p></div></div>`;
+      <p class="bq-count"><span id="bqcount">${bn(game.count())}</span> জন যুক্ত হয়েছেন</p><p class="bq-close">ফিরতে যেকোনো জায়গায় চাপুন</p></div></div>`;
     el.onclick = () => bigQR(false);
     document.body.appendChild(el);
     qrInto($("bqimg"), 16);
@@ -195,6 +195,7 @@
   function lobbyPeople() {
     const ids = Object.keys(game.players);
     $("pcount").textContent = bn(ids.length);
+    if ($("bqcount")) $("bqcount").textContent = bn(ids.length);
     // Every joined name is shown. Only new chips are added, so just the newcomer pops in.
     const box = $("chips"), have = {};
     box.querySelectorAll("span[data-id]").forEach(el => { if (game.players[el.dataset.id]) have[el.dataset.id] = 1; else el.remove(); });

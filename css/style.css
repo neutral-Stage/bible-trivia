@@ -65,6 +65,7 @@ button:disabled{opacity:.45;cursor:default}
 .bq-addr{font-size:clamp(18px,1.6vw + 6px,36px);font-weight:700;background:var(--paper);color:var(--ink);border-radius:12px;padding:.25em .5em;overflow-wrap:anywhere;margin:.2em 0 .6em}
 .bq-code{font-family:var(--head);font-size:clamp(48px,6vw,120px);font-weight:800;letter-spacing:.08em;line-height:1;margin:.1em 0 0;color:var(--gold)}
 .bq-en{font-size:clamp(20px,2vw + 6px,44px);letter-spacing:.25em;font-weight:700;margin:.1em 0 .6em;color:var(--onmute)}
+.bq-count{font-size:clamp(18px,1.4vw + 8px,32px);font-weight:700;margin:.2em 0 .4em}
 .bq-close{color:var(--onmute);font-size:clamp(14px,.8vw + 8px,18px)}
 @media (max-aspect-ratio:5/4){ .bq-in{flex-direction:column} .bq-qr img{width:min(90vw,58vh)} .bq-side{max-width:90vw;text-align:center} }
 .joinbox img{width:100%;max-width:min(320px,34vh);height:auto;image-rendering:pixelated;margin:8px auto;display:block}
