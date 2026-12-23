@@ -92,7 +92,7 @@
   }
   const enDigits = (s) => String(s);
   function joinHelp() {
-    return `<div class="jaddr"><span class="lbl">QR না পড়লে ফোনের ব্রাউজারে লিখুন</span><b>${esc(joinAddr)}</b></div>`;
+    return `<div class="jaddr"><span class="lbl">QR না পড়লে ফোনের ব্রাউজারে লিখুন</span><b>${esc(joinAddr).replace("/", "/<wbr>")}</b></div>`;
   }
   // Huge QR over the whole screen, so people at the back of the hall can scan it
   function bigQR(open) {
@@ -102,7 +102,7 @@
     el = document.createElement("div"); el.id = "bigqr"; el.className = "bigqr";
     el.innerHTML = `<div class="bq-in"><div class="bq-qr" id="bqimg"></div>
       <div class="bq-side"><p class="bq-step"><b>১</b> ফোনের ক্যামেরা QR-এর দিকে ধরুন, লিংক এলে চাপুন।</p>
-      <p class="bq-step"><b>২</b> না হলে ব্রাউজারে লিখুন:</p><p class="bq-addr">${esc(joinAddr)}</p>
+      <p class="bq-step"><b>২</b> না হলে ব্রাউজারে লিখুন:</p><p class="bq-addr">${esc(joinAddr).replace("/", "/<wbr>")}</p>
       <p class="bq-step"><b>৩</b> তারপর এই কোড দিন:</p><p class="bq-code">${bn(code)}</p><p class="bq-en">${enDigits(code)}</p>
       <p class="bq-close">ফিরতে যেকোনো জায়গায় চাপুন</p></div></div>`;
     el.onclick = () => bigQR(false);
@@ -210,9 +210,8 @@
     box.style.removeProperty("--cf");
     const lobbyEl = box.closest(".lobby");
     if (!lobbyEl || getComputedStyle(lobbyEl).gridTemplateColumns.split(" ").length < 2) return; // stacked layout on phones scrolls normally
-    const over = () => document.documentElement.scrollHeight > window.innerHeight + 1;
-    box.style.display = "none"; const base = over(); box.style.display = "";
-    if (base) return; // the page is too short even without names; shrinking chips would not help
+    const col = box.closest(".people") || box;
+    const over = () => col.getBoundingClientRect().bottom + window.scrollY > window.innerHeight - 4;
     let f = parseFloat(getComputedStyle(box.querySelector("span") || box).fontSize) || 20;
     while (over() && f > 12) { f -= 1; box.style.setProperty("--cf", f + "px"); }
   }
