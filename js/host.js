@@ -95,10 +95,19 @@
     return `<div class="jaddr"><span class="lbl">QR না পড়লে ফোনের ব্রাউজারে লিখুন</span><b>${esc(joinAddr).replace("/", "/<wbr>")}</b></div>`;
   }
   // Huge QR over the whole screen, so people at the back of the hall can scan it
+  let fsByQR = false;
   function bigQR(open) {
     let el = $("bigqr");
-    if (!open) { if (el) el.remove(); return; }
+    if (!open) {
+      if (el) el.remove();
+      if (fsByQR && document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
+      fsByQR = false; return;
+    }
     if (el) return;
+    // Use the whole projector: switch the browser to full screen if it isn't already
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      try { const p = document.documentElement.requestFullscreen(); fsByQR = true; if (p && p.catch) p.catch(() => { fsByQR = false; }); } catch (e) { fsByQR = false; }
+    }
     el = document.createElement("div"); el.id = "bigqr"; el.className = "bigqr";
     el.innerHTML = `<div class="bq-in"><div class="bq-qr" id="bqimg"></div>
       <div class="bq-side"><p class="bq-step"><b>১</b> ফোনের ক্যামেরা QR-এর দিকে ধরুন, লিংক এলে চাপুন।</p>
@@ -119,7 +128,8 @@
         <div class="joinbox paper">
           <div class="lbl">ফোনের ক্যামেরায় QR স্ক্যান করুন</div>
           <div id="qr" class="qrbtn" title="বড় করে দেখান"></div>
-          <div class="jbtns"><button class="btn ghost small" id="qrbig">QR বড় করুন</button><button class="btn ghost small" id="copylink">লিংক কপি</button></div>
+          <button class="btn qrfull" id="qrbig">⛶ QR পুরো পর্দায় দেখান</button>
+          <div class="jbtns"><button class="btn ghost small" id="copylink">লিংক কপি</button><button class="btn ghost small share-wa" id="sharewa">WhatsApp</button><button class="btn ghost small share-fb" id="sharefb">Facebook</button>${navigator.share ? '<button class="btn ghost small" id="sharenative">শেয়ার</button>' : ""}</div>
           ${joinHelp()}
           <div class="lbl">তারপর গেম কোড দিন</div>
           <div class="code">${bn(code)}</div>
@@ -140,6 +150,11 @@
       </div>`;
     qrInto($("qr"));
     $("qr").onclick = $("qrbig").onclick = () => bigQR(true);
+    const invite = "চার্চের বাইবেল কুইজে যোগ দিন! লিংকে চাপুন, নিজের নাম লিখে \"যোগ দিন\" চাপুন:";
+    const openShare = (url) => { const w = window.open(url, "_blank", "noopener"); if (!w) location.href = url; };
+    $("sharewa").onclick = () => openShare("https://wa.me/?text=" + encodeURIComponent(invite + "\n" + joinUrl));
+    $("sharefb").onclick = () => openShare("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(joinUrl));
+    if ($("sharenative")) $("sharenative").onclick = () => { navigator.share({ title: "বাইবেল কুইজ", text: invite, url: joinUrl }).catch(() => {}); };
     $("copylink").onclick = async () => {
       const b = $("copylink");
       try { await navigator.clipboard.writeText(joinUrl); b.textContent = "কপি হয়েছে"; }

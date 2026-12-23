@@ -50,16 +50,19 @@ button:disabled{opacity:.45;cursor:default}
 .joinbox .url{font-size:13px;word-break:break-all;color:var(--mute)}
 .joinbox .code-en{font-family:var(--body);font-weight:700;letter-spacing:.25em;color:var(--mute);font-size:clamp(16px,1vw + 8px,24px);margin-top:-.1em}
 .qrbtn{cursor:zoom-in}
+.joinbox .btn.qrfull{display:block;width:100%;font-size:clamp(15px,.8vw + 9px,20px);min-height:44px;padding:.35em .8em;margin:0 0 8px}
+.joinbox .btn.share-wa{border-color:#25d366;border-style:solid}
+.joinbox .btn.share-fb{border-color:#1877f2;border-style:solid}
 .jbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:2px 0 8px}
 .btn.small{font-size:clamp(13px,.6vw + 8px,16px);min-height:36px;padding:.3em .8em}
 .joinbox .btn.ghost{color:var(--ink);border-color:rgba(29,26,22,.35)}
 .jaddr{background:#fff;border-radius:10px;padding:6px 10px;margin:0 0 6px}
 .jaddr .lbl{display:block;font-size:.8em}
 .jaddr b{display:block;font-size:clamp(14px,.7vw + 9px,20px);overflow-wrap:anywhere;line-height:1.25;color:var(--ink)}
-.bigqr{position:fixed;inset:0;z-index:50;background:rgba(13,48,44,.97);display:grid;place-items:center;padding:2vmin;cursor:zoom-out;animation:pop .25s}
+.bigqr{position:fixed;inset:0;z-index:50;background:rgba(13,48,44,.98);display:grid;place-items:center;padding:2vh 2vw;cursor:zoom-out;animation:pop .25s}
 .bq-in{display:flex;align-items:center;gap:4vmin;max-width:100%;max-height:100%}
-.bq-qr img{display:block;width:min(88vh,60vw);height:auto;image-rendering:pixelated;border-radius:12px}
-.bq-side{color:var(--on);max-width:34vw}
+.bq-qr img{display:block;width:min(94vh,62vw);height:auto;image-rendering:pixelated;border-radius:12px}
+.bq-side{color:var(--on);max-width:32vw}
 .bq-step{font-size:clamp(18px,1.5vw + 8px,34px);margin:.4em 0;line-height:1.3}
 .bq-step b{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--gold);color:var(--ink);margin-right:.3em}
 .bq-addr{font-size:clamp(18px,1.6vw + 6px,36px);font-weight:700;background:var(--paper);color:var(--ink);border-radius:12px;padding:.25em .5em;overflow-wrap:anywhere;margin:.2em 0 .6em}
