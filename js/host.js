@@ -40,8 +40,17 @@
 
   // ---- Solo test: a few pretend players so the scores and top 3 look real ----
   const BOTS = ["রিনা", "সুমন", "প্রিয়া", "অনিক", "মিতা", "জয়", "তন্ময়"];
+  // test.html?bots=100 fills the room with more pretend players, to see a full lobby
+  const BOT_EXTRA = ["রাহুল", "পায়েল", "সঞ্জয়", "মৌমিতা", "অভিজিৎ", "সুপ্রিয়া", "দীপঙ্কর", "অনন্যা", "বিশ্বজিৎ", "শ্রাবন্তী", "প্রসেনজিৎ", "রুমা"];
+  (function () {
+    let want = 7;
+    try { want = parseInt(new URLSearchParams(parent.location.search).get("bots"), 10) || 7; } catch (e) {}
+    want = Math.max(1, Math.min(150, want));
+    BOTS.length = Math.min(BOTS.length, want);
+    for (let i = BOTS.length; i < want; i++) BOTS.push(BOT_EXTRA[i % BOT_EXTRA.length] + " " + bn(Math.floor(i / BOT_EXTRA.length) + 1));
+  })();
   let botQid = "";
-  function addBots() { BOTS.forEach((n, i) => setTimeout(() => game.join("bot" + i, n), 400 + i * 350)); }
+  function addBots() { const gap = BOTS.length > 20 ? 60 : 350; BOTS.forEach((n, i) => setTimeout(() => game.join("bot" + i, n), 400 + i * gap)); }
   function botsAnswer() {
     if (!Net.SOLO || game.phase !== "question" || game.qid === botQid) return;
     botQid = game.qid;
@@ -155,10 +164,26 @@
   function lobbyPeople() {
     const ids = Object.keys(game.players);
     $("pcount").textContent = bn(ids.length);
-    // Show the newest 80 names so the screen stays readable with 100+ people
-    $("chips").innerHTML = ids.slice(-80).map(id => `<span>${esc(game.players[id].name)}</span>`).join("") + (ids.length > 80 ? `<span>+${bn(ids.length - 80)} জন</span>` : "");
+    // Every joined name is shown. Only new chips are added, so just the newcomer pops in.
+    const box = $("chips"), have = {};
+    box.querySelectorAll("span[data-id]").forEach(el => { if (game.players[el.dataset.id]) have[el.dataset.id] = 1; else el.remove(); });
+    ids.forEach(id => { if (!have[id]) { const el = document.createElement("span"); el.dataset.id = id; el.textContent = game.players[id].name; box.appendChild(el); } });
+    fitChips();
     ["start", "practice"].forEach(b => { const el = $(b); if (el) { el.disabled = !ids.length; el.style.opacity = ids.length ? "" : .5; } });
   }
+  // On a wide projector screen, shrink the name chips until the whole lobby fits without scrolling.
+  function fitChips() {
+    const box = $("chips"); if (!box) return;
+    box.style.removeProperty("--cf");
+    const lobbyEl = box.closest(".lobby");
+    if (!lobbyEl || getComputedStyle(lobbyEl).gridTemplateColumns.split(" ").length < 2) return; // stacked layout on phones scrolls normally
+    const over = () => document.documentElement.scrollHeight > window.innerHeight + 1;
+    box.style.display = "none"; const base = over(); box.style.display = "";
+    if (base) return; // the page is too short even without names; shrinking chips would not help
+    let f = parseFloat(getComputedStyle(box.querySelector("span") || box).fontSize) || 20;
+    while (over() && f > 10) { f -= 1; box.style.setProperty("--cf", f + "px"); }
+  }
+  addEventListener("resize", () => { if (game.phase === "lobby" && $("chips")) fitChips(); });
 
   function questionScreen() {
     const q = game.q(), rev = game.phase === "reveal";
