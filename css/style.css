@@ -44,16 +44,16 @@ button:disabled{opacity:.45;cursor:default}
 .host header .btn{font-size:clamp(14px,.8vw + 8px,18px);min-height:42px;padding:.4em .9em}
 .host main{flex:1;display:flex;flex-direction:column;padding:clamp(12px,2vw,32px);gap:clamp(12px,1.6vw,24px)}
 .lobby{display:grid;grid-template-columns:minmax(0,min(34%,420px)) minmax(0,1fr);gap:clamp(16px,2.5vw,40px);flex:1;align-items:start}
-.joinbox{text-align:center;padding:clamp(14px,1.6vw,24px)}
+.joinbox{text-align:center;padding:clamp(10px,1.2vw,22px)}
 .joinbox .lbl{font-size:.9em;color:var(--mute)}
-.joinbox .code{font-size:clamp(32px,min(5vw,7.5vh),86px);font-weight:800;letter-spacing:.08em;line-height:1;margin:.1em 0}
+.joinbox .code{font-size:clamp(28px,min(4.6vw,6vh),86px);font-weight:800;letter-spacing:.08em;line-height:1;margin:.1em 0}
 .joinbox .url{font-size:13px;word-break:break-all;color:var(--mute)}
 .joinbox .code-en{font-family:var(--body);font-weight:700;letter-spacing:.25em;color:var(--mute);font-size:clamp(16px,1vw + 8px,24px);margin-top:-.1em}
 .qrbtn{cursor:zoom-in}
-.joinbox .btn.qrfull{display:block;width:100%;font-size:clamp(15px,.8vw + 9px,20px);min-height:44px;padding:.35em .8em;margin:0 0 8px}
+.joinbox .btn.qrfull{display:block;width:100%;font-size:clamp(15px,.8vw + 9px,20px);min-height:40px;padding:.3em .8em;margin:0 0 6px}
 .joinbox .btn.share-wa{border-color:#25d366;border-style:solid}
 .joinbox .btn.share-fb{border-color:#1877f2;border-style:solid}
-.jbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:2px 0 8px}
+.jbtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}
 .btn.small{font-size:clamp(13px,.6vw + 8px,16px);min-height:36px;padding:.3em .8em}
 .joinbox .btn.ghost{color:var(--ink);border-color:rgba(29,26,22,.35)}
 .jaddr{background:#fff;border-radius:10px;padding:6px 10px;margin:0 0 6px}
@@ -71,7 +71,7 @@ button:disabled{opacity:.45;cursor:default}
 .bq-count{font-size:clamp(18px,1.4vw + 8px,32px);font-weight:700;margin:.2em 0 .4em}
 .bq-close{color:var(--onmute);font-size:clamp(14px,.8vw + 8px,18px)}
 @media (max-aspect-ratio:5/4){ .bq-in{flex-direction:column} .bq-qr img{width:min(90vw,58vh)} .bq-side{max-width:90vw;text-align:center} }
-.joinbox img{width:100%;max-width:min(320px,30vh);height:auto;image-rendering:pixelated;margin:8px auto;display:block}
+.joinbox img{width:100%;max-width:min(340px,35vh);height:auto;image-rendering:pixelated;margin:4px auto;display:block}
 .sets{display:flex;gap:10px;flex-wrap:wrap}
 .sets button{background:transparent;color:var(--on);border:2px dashed rgba(247,240,226,.45);border-radius:14px 16px 13px 17px;font-size:clamp(15px,.9vw + 9px,21px)}
 .sets button.on{background:var(--paper);color:var(--ink);border:2px solid var(--paper);box-shadow:var(--shadow)}
