@@ -7,8 +7,11 @@
   const status = (s) => { const el = $("status"); el.classList.remove("hide"); el.textContent = s === "online" ? "সংযুক্ত" : "আবার সংযোগ হচ্ছে…"; el.className = "status" + (s === "online" ? "" : " bad"); };
 
   const params = new URLSearchParams(location.search);
-  if (params.get("c")) $("code").value = bn(toEn(params.get("c")));
+  // The QR link is ".../?853086"; older links use "?c=853086"
+  const linkCode = toEn(params.get("c") || (/^\?[0-9০-৯]{6}$/.test(location.search) ? location.search.slice(1) : ""));
+  if (linkCode) $("code").value = bn(linkCode);
   try { const last = JSON.parse(localStorage.getItem("bt_name") || "null"); if (last) $("name").value = last; } catch (e) {}
+  setTimeout(() => { try { if (!$("joinForm").classList.contains("hide")) { const t = linkCode.length !== 6 ? $("code") : !$("name").value ? $("name") : null; if (t) t.focus(); } } catch (e) {} }, 300);
 
   $("joinForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -127,7 +130,7 @@
   }
 
   // Rejoin automatically after a refresh
-  const pc = toEn(params.get("c") || "");
+  const pc = linkCode;
   if (pc.length === 6 && params.get("n")) { $("name").value = params.get("n"); join(pc, params.get("n").slice(0, 20)); }
   else if (pc.length === 6) { try { const s = JSON.parse(localStorage.getItem("bt_p_" + pc) || "null"); if (s && s.id && s.name) { $("name").value = s.name; join(pc, s.name); } } catch (e) {} }
 }

@@ -1,7 +1,7 @@
 {
   const { bn, esc, shape, $ } = UI;
   const KEY = "bt_host_v2";
-  let conn = null, game = null, code = "", joinUrl = "", tick = null;
+  let conn = null, game = null, code = "", joinUrl = "", joinAddr = "", tick = null;
   let lastKey = "", lastSet = "", lastPubKey = "", pubTimer = null, saveTimer = null, resetArmed = false;
   const meQueue = new Set(); let meTimer = null;
 
@@ -81,11 +81,33 @@
     let base;
     if (conn.mode === "local" && conn.info && conn.info.ips.length && /^(localhost|127\.)/.test(location.hostname)) base = "http://" + conn.info.ips[0] + ":" + conn.info.port + "/";
     else base = location.href.replace(/[#?].*$/, "").replace(/host\.html$/, "");
-    joinUrl = base + "?c=" + code;
+    // A short link makes a smaller, coarser QR that phones read more easily from far away
+    joinUrl = base + "?" + code;
+    joinAddr = base.replace(/^https?:\/\//, "").replace(/\/$/, "");
   }
 
-  function qrInto(el) {
-    try { const q = qrcode(0, "M"); q.addData(joinUrl); q.make(); el.innerHTML = q.createImgTag(8, 8); el.querySelector("img").alt = "QR কোড"; } catch (e) { el.textContent = ""; }
+  function qrInto(el, cell) {
+    // White border of 4 squares all round: scanners need it, especially on a projector
+    try { const q = qrcode(0, "L"); q.addData(joinUrl); q.make(); el.innerHTML = q.createImgTag(cell || 10, (cell || 10) * 4); el.querySelector("img").alt = "QR কোড"; } catch (e) { el.textContent = ""; }
+  }
+  const enDigits = (s) => String(s);
+  function joinHelp() {
+    return `<div class="jaddr"><span class="lbl">QR না পড়লে ফোনের ব্রাউজারে লিখুন</span><b>${esc(joinAddr)}</b></div>`;
+  }
+  // Huge QR over the whole screen, so people at the back of the hall can scan it
+  function bigQR(open) {
+    let el = $("bigqr");
+    if (!open) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement("div"); el.id = "bigqr"; el.className = "bigqr";
+    el.innerHTML = `<div class="bq-in"><div class="bq-qr" id="bqimg"></div>
+      <div class="bq-side"><p class="bq-step"><b>১</b> ফোনের ক্যামেরা QR-এর দিকে ধরুন, লিংক এলে চাপুন।</p>
+      <p class="bq-step"><b>২</b> না হলে ব্রাউজারে লিখুন:</p><p class="bq-addr">${esc(joinAddr)}</p>
+      <p class="bq-step"><b>৩</b> তারপর এই কোড দিন:</p><p class="bq-code">${bn(code)}</p><p class="bq-en">${enDigits(code)}</p>
+      <p class="bq-close">ফিরতে যেকোনো জায়গায় চাপুন</p></div></div>`;
+    el.onclick = () => bigQR(false);
+    document.body.appendChild(el);
+    qrInto($("bqimg"), 16);
   }
 
   // ---------- screens ----------
@@ -95,11 +117,13 @@
     $("main").innerHTML = `
       <div class="lobby">
         <div class="joinbox paper">
-          <div class="lbl">ফোনে QR স্ক্যান করুন বা কোড দিন</div>
-          <div id="qr"></div>
-          <div class="lbl">গেম কোড</div>
+          <div class="lbl">ফোনের ক্যামেরায় QR স্ক্যান করুন</div>
+          <div id="qr" class="qrbtn" title="বড় করে দেখান"></div>
+          <div class="jbtns"><button class="btn ghost small" id="qrbig">QR বড় করুন</button><button class="btn ghost small" id="copylink">লিংক কপি</button></div>
+          ${joinHelp()}
+          <div class="lbl">তারপর গেম কোড দিন</div>
           <div class="code">${bn(code)}</div>
-          <div class="url">${esc(joinUrl)}</div>
+          <div class="code-en">${enDigits(code)}</div>
         </div>
         <div class="people">
           <div class="sets">${sets}</div>
@@ -115,6 +139,13 @@
         </div>
       </div>`;
     qrInto($("qr"));
+    $("qr").onclick = $("qrbig").onclick = () => bigQR(true);
+    $("copylink").onclick = async () => {
+      const b = $("copylink");
+      try { await navigator.clipboard.writeText(joinUrl); b.textContent = "কপি হয়েছে"; }
+      catch (e) { try { prompt("এই লিংকটা কপি করুন:", joinUrl); } catch (x) {} }
+      setTimeout(() => { if ($("copylink")) $("copylink").textContent = "লিংক কপি"; }, 2500);
+    };
     if (typeof preloadPictures === "function") preloadPictures([].concat(game.set.demo || [], game.set.questions));
     $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => game.setQuestions(QUESTION_SETS[b.dataset.set], b.dataset.set));
     $("start").onclick = () => { if (game.count()) game.start(false); };
@@ -136,7 +167,7 @@
   function introSlides() {
     const sec = bn(game.set.seconds || 20), demo = bn((game.set.demo || []).length);
     return [
-      ["১. যোগ দিন", `<div class="isteps"><div class="paper istep"><b>১</b><span>ফোনে QR কোড স্ক্যান করুন, বা ঠিকানায় গিয়ে ৬ অঙ্কের গেম কোডটা লিখুন।</span></div><div class="paper istep"><b>২</b><span>নিজের নাম লিখে "যোগ দিন" চাপুন।</span></div><div class="paper istep"><b>৩</b><span>বড় পর্দায় আপনার নাম উঠলেই আপনি খেলায় আছেন। এখন পর্যন্ত <span id="icount">${bn(game.count())}</span> জন।</span></div></div>`],
+      ["১. যোগ দিন", `<div class="isteps"><div class="paper istep"><b>১</b><span>ফোনের ক্যামেরায় QR কোড স্ক্যান করুন। না হলে ব্রাউজারে ${esc(joinAddr)} লিখে ৬ অঙ্কের গেম কোডটা দিন।</span></div><div class="paper istep"><b>২</b><span>নিজের নাম লিখে "যোগ দিন" চাপুন।</span></div><div class="paper istep"><b>৩</b><span>বড় পর্দায় আপনার নাম উঠলেই আপনি খেলায় আছেন। এখন পর্যন্ত <span id="icount">${bn(game.count())}</span> জন।</span></div></div>`],
       ["২. কীভাবে উত্তর দেবেন", `<p class="ilead">প্রশ্ন আর ছবি বড় পর্দায় আসবে। ফোনে একই রং আর আকারের ৪টা বোতাম আসবে। ঠিক উত্তরের বোতামটা চাপুন।</p><div class="idemo">${[0, 1, 2, 3].map(i => `<div class="opt o${i}">${shape(i)}<span>${["লাল ত্রিভুজ", "নীল হীরা", "হলুদ গোল", "সবুজ চৌকো"][i]}</span></div>`).join("")}</div><p class="ilead">প্রতিটা প্রশ্নে ${sec} সেকেন্ড। একবার চাপলে আর বদলানো যায় না।</p>`],
       ["৩. নম্বর কীভাবে পাবেন", `<div class="isteps"><div class="paper istep"><b>✓</b><span>ঠিক উত্তরে ৫০০ থেকে ১০০০ নম্বর। যত তাড়াতাড়ি, তত বেশি।</span></div><div class="paper istep"><b>✗</b><span>ভুল উত্তর বা সময় শেষ হলে ০ নম্বর। কোনো নম্বর কাটা যায় না।</span></div><div class="paper istep"><b>২×</b><span>"দ্বিগুণ নম্বর" লেখা প্রশ্নে নম্বর দ্বিগুণ।</span></div><div class="paper istep"><b>=</b><span>নম্বর সমান হলে যিনি মোট কম সময়ে ঠিক উত্তর দিয়েছেন, তিনি এগিয়ে।</span></div></div>`],
       ["৪. ৭ রকম প্রশ্ন", `<div class="kinds">${KIND_HELP.map(([k, t]) => `<div class="paper kcard">${UI.kindBadge(k)}<span>${esc(t)}</span></div>`).join("")}</div>`],
@@ -335,6 +366,7 @@
     if (key === lastKey && game.setKey === lastSet) { renderLight(); return; }
     lastKey = key; lastSet = game.setKey;
     if (game.phase !== "final") stopScroll();
+    if (game.phase !== "lobby") bigQR(false);
     if (game.phase === "lobby") lobby();
     else if (game.phase === "question" || game.phase === "reveal") questionScreen();
     else if (game.phase === "board") boardScreen();
@@ -349,6 +381,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (!game || e.target.tagName === "INPUT") return;
+    if ($("bigqr")) { bigQR(false); e.preventDefault(); return; }
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
       if (game.phase === "lobby" && introStep >= 0) introNext();
       else if (game.phase === "lobby") { if (game.count()) game.start(!game.demoDone && (game.set.demo || []).length > 0); }
