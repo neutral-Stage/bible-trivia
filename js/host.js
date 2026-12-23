@@ -111,7 +111,7 @@
             ${hasDemo ? `<button class="btn ${game.demoDone ? "" : "ghost"}" id="practice">অনুশীলন (${bn(hasDemo)}টি প্রশ্ন)</button>` : ""}
             <button class="btn ${!game.demoDone ? "ghost" : ""}" id="start">আসল খেলা শুরু করুন</button>
           </div>
-          <p class="msg" style="text-align:left;margin-top:16px">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর। অনুশীলনের নম্বর গোনা হবে না।</p>
+          <p class="msg" id="lmsg" style="text-align:left;margin-top:16px">প্রতিটি প্রশ্নে ${bn(game.set.seconds)} সেকেন্ড। যত তাড়াতাড়ি সঠিক উত্তর, তত বেশি নম্বর। অনুশীলনের নম্বর গোনা হবে না।</p>
         </div>
       </div>`;
     qrInto($("qr"));
@@ -168,6 +168,8 @@
     const box = $("chips"), have = {};
     box.querySelectorAll("span[data-id]").forEach(el => { if (game.players[el.dataset.id]) have[el.dataset.id] = 1; else el.remove(); });
     ids.forEach(id => { if (!have[id]) { const el = document.createElement("span"); el.dataset.id = id; el.textContent = game.players[id].name; box.appendChild(el); } });
+    if ($("lmsg")) $("lmsg").style.display = ids.length > 20 ? "none" : ""; // the rules line gives its room to the names in a full hall
+    box.classList.toggle("dense", ids.length > 40);
     fitChips();
     ["start", "practice"].forEach(b => { const el = $(b); if (el) { el.disabled = !ids.length; el.style.opacity = ids.length ? "" : .5; } });
   }
@@ -181,7 +183,7 @@
     box.style.display = "none"; const base = over(); box.style.display = "";
     if (base) return; // the page is too short even without names; shrinking chips would not help
     let f = parseFloat(getComputedStyle(box.querySelector("span") || box).fontSize) || 20;
-    while (over() && f > 10) { f -= 1; box.style.setProperty("--cf", f + "px"); }
+    while (over() && f > 12) { f -= 1; box.style.setProperty("--cf", f + "px"); }
   }
   addEventListener("resize", () => { if (game.phase === "lobby" && $("chips")) fitChips(); });
 
