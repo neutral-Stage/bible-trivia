@@ -10,7 +10,9 @@
   // The QR link is ".../?853086"; older links use "?c=853086"
   const linkCode = toEn(params.get("c") || (/^\?[0-9০-৯]{6}$/.test(location.search) ? location.search.slice(1) : ""));
   if (linkCode) $("code").value = bn(linkCode);
-  try { const last = JSON.parse(localStorage.getItem("bt_name") || "null"); if (last) $("name").value = last; } catch (e) {}
+  // The name box always starts empty: children often play on a parent's phone.
+  try { localStorage.removeItem("bt_name"); } catch (e) {}
+  $("name").value = "";
   setTimeout(() => { try { if (!$("joinForm").classList.contains("hide")) { const t = linkCode.length !== 6 ? $("code") : !$("name").value ? $("name") : null; if (t) t.focus(); } } catch (e) {} }, 300);
 
   $("joinForm").addEventListener("submit", async (e) => {
@@ -19,7 +21,6 @@
     if (c.length !== 6) return ($("err").textContent = "৬ অঙ্কের কোড দিন");
     if (!name) return ($("err").textContent = "আপনার নাম লিখুন");
     $("err").textContent = ""; $("joinBtn").disabled = true; $("joinBtn").textContent = "যুক্ত হচ্ছে…";
-    try { localStorage.setItem("bt_name", JSON.stringify(name)); } catch (x) {}
     await join(c, name);
   });
 
@@ -27,8 +28,10 @@
     code = c;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("bt_p_" + c) || "null"); } catch (x) {}
-    me = saved && saved.id ? { id: saved.id, name } : { id: Net.uid(), name };
+    // Same name typed again on this phone = the same player (keeps the score after a lost tab). A new name = a new player.
+    me = saved && saved.id && saved.name === name ? { id: saved.id, name } : { id: Net.uid(), name };
     try { localStorage.setItem("bt_p_" + c, JSON.stringify(me)); } catch (x) {}
+    try { sessionStorage.setItem("bt_cur_" + c, JSON.stringify(me)); } catch (x) {}
     try {
       if (conn) conn.close();
       conn = await Net.open(c, status, ["s", "m/" + me.id]);
@@ -71,7 +74,10 @@
     if (st.ph === "lobby") {
       view(`<div class="center"><div><p class="big">আপনি যুক্ত হয়েছেন!</p><p class="msg">${esc(my.n)}</p>
         ${st.dd ? '<p class="msg">অনুশীলন শেষ! এবার আসল খেলা শুরু হবে।</p>' : '<p class="msg">বড় পর্দার দিকে তাকিয়ে থাকুন। প্রথমে খেলার নিয়ম আর অনুশীলন, তারপর আসল খেলা।</p>'}
-        <p class="msg">এখন পর্যন্ত ${bn(st.np)} জন</p></div></div>`, "lobby:" + st.np + my.n + st.dd);
+        <p class="msg">এখন পর্যন্ত ${bn(st.np)} জন</p>
+        <button class="linkbtn" id="rename" type="button" style="margin-top:14px">এটা আমার নাম নয়? নতুন নামে ঢুকুন</button></div></div>`, "lobby:" + st.np + my.n + st.dd);
+      const rn = $("rename");
+      if (rn) rn.onclick = () => { try { sessionStorage.removeItem("bt_cur_" + code); } catch (e) {} try { if (conn) conn.close(); } catch (e) {} location.replace(location.pathname + "?" + code); };
       return;
     }
     if (st.ph === "question") {
@@ -129,8 +135,8 @@
     render();
   }
 
-  // Rejoin automatically after a refresh
+  // Rejoin automatically after a refresh of this same tab (sessionStorage). Opening the link anew starts with an empty name.
   const pc = linkCode;
   if (pc.length === 6 && params.get("n")) { $("name").value = params.get("n"); join(pc, params.get("n").slice(0, 20)); }
-  else if (pc.length === 6) { try { const s = JSON.parse(localStorage.getItem("bt_p_" + pc) || "null"); if (s && s.id && s.name) { $("name").value = s.name; join(pc, s.name); } } catch (e) {} }
+  else if (pc.length === 6) { try { const s = JSON.parse(sessionStorage.getItem("bt_cur_" + pc) || "null"); if (s && s.id && s.name) { $("name").value = s.name; join(pc, s.name); } } catch (e) {} }
 }
