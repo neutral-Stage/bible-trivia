@@ -54,7 +54,7 @@
   function botsAnswer() {
     if (!Net.SOLO || game.phase !== "question" || game.qid === botQid) return;
     botQid = game.qid;
-    const qid = game.qid, q = game.q(), lim = game.limitMs(), skill = game.setKey === "kids" ? 0.7 : 0.6;
+    const qid = game.qid, q = game.q(), lim = game.limitMs(), skill = game.set.age === "kids" ? 0.7 : 0.6;
     BOTS.forEach((n, i) => {
       const delay = 2000 + Math.random() * (lim - 5000);
       setTimeout(() => {
@@ -74,6 +74,19 @@
     else publishState(false);
     render();
   }
+
+  // ---- Question sets: 3 for adults, 3 for kids. A set counts as played once its real game starts,
+  // so after a problem the next game picks a set whose questions nobody has seen yet. ----
+  const PLAYED_KEY = Net.SOLO ? "bt_played_test" : "bt_played", AGE_KEY = Net.SOLO ? "bt_age_test" : "bt_age";
+  const playedMap = () => { try { return JSON.parse(localStorage.getItem(PLAYED_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  function markPlayed(k) { const m = playedMap(); if (!m[k]) { m[k] = Date.now(); try { localStorage.setItem(PLAYED_KEY, JSON.stringify(m)); } catch (e) {} } }
+  const setsOf = (age) => Object.keys(QUESTION_SETS).filter(k => QUESTION_SETS[k].age === age);
+  function nextSet(age) {
+    const m = playedMap(), list = setsOf(age);
+    return list.find(k => !m[k]) || list.slice().sort((a, b) => m[a] - m[b])[0];
+  }
+  function defaultSet() { let age = "adult"; try { age = localStorage.getItem(AGE_KEY) || "adult"; } catch (e) {} return nextSet(setsOf(age).length ? age : "adult"); }
+  const setLabel = (s) => `${s.title} · সেট ${bn(s.set)}`;
 
   function makeGame(setKey) { return new TriviaGame({ set: QUESTION_SETS[setKey], setKey, onChange: onGameChange }); }
 
@@ -121,7 +134,14 @@
 
   // ---------- screens ----------
   function lobby() {
-    const sets = Object.keys(QUESTION_SETS).map(k => `<button data-set="${k}" class="${k === game.setKey ? "on" : ""}">${esc(QUESTION_SETS[k].title)} (${bn(QUESTION_SETS[k].questions.length)}টি প্রশ্ন)</button>`).join("");
+    const played = playedMap();
+    const row = (age, name) => {
+      const keys = setsOf(age), allDone = keys.every(k => played[k]);
+      return `<div class="setrow"><span class="setage">${name}</span>${keys.map(k => `<button data-set="${k}" class="${k === game.setKey ? "on" : ""} ${played[k] ? "done" : ""}" title="${played[k] ? "আগে খেলা হয়েছে" : "এখনও খেলা হয়নি"}">সেট ${bn(QUESTION_SETS[k].set)}${played[k] ? ' <small>✓ খেলা হয়েছে</small>' : ""}</button>`).join("")}${allDone ? '<small class="setnote">৩টা সেটই খেলা হয়েছে</small>' : ""}</div>`;
+    };
+    const anyPlayed = Object.keys(played).length > 0;
+    const sets = row("adult", "বড়দের") + row("kids", "ছোটদের") +
+      `<p class="setinfo">এখন: <b>${esc(setLabel(game.set))}</b> (${bn(game.set.questions.length)}টি প্রশ্ন)${played[game.setKey] ? ' <span class="warn">এই সেট আগে খেলা হয়েছে</span>' : ""}${anyPlayed ? ' <button class="linkbtn" id="clearplayed">খেলা সেটের চিহ্ন মুছুন</button>' : ""}</p>`;
     const hasDemo = (game.set.demo || []).length;
     $("main").innerHTML = `
       <div class="lobby">
@@ -162,7 +182,14 @@
       setTimeout(() => { if ($("copylink")) $("copylink").textContent = "লিংক কপি"; }, 2500);
     };
     if (typeof preloadPictures === "function") preloadPictures([].concat(game.set.demo || [], game.set.questions));
-    $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => game.setQuestions(QUESTION_SETS[b.dataset.set], b.dataset.set));
+    $("main").querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
+      const k = b.dataset.set; try { localStorage.setItem(AGE_KEY, QUESTION_SETS[k].age); } catch (e) {}
+      game.setQuestions(QUESTION_SETS[k], k); lastKey = ""; render();
+    });
+    if ($("clearplayed")) $("clearplayed").onclick = () => {
+      if (!confirm("সব সেটের 'খেলা হয়েছে' চিহ্ন মুছে দেবেন?")) return;
+      try { localStorage.removeItem(PLAYED_KEY); } catch (e) {} lastKey = ""; render();
+    };
     $("start").onclick = () => { if (game.count()) game.start(false); };
     if ($("practice")) $("practice").onclick = () => { if (game.count()) game.start(true); };
     if ($("howto")) $("howto").onclick = () => { introStep = 0; lastIntro = -1; render(); };
@@ -363,7 +390,8 @@
   function stopScroll() { if (scrollTimer) clearInterval(scrollTimer); scrollTimer = null; }
 
   function setMeta() {
-    $("title").textContent = game.set.title;
+    if (!game.demo && game.phase !== "lobby" && game.qi >= 0) markPlayed(game.setKey);
+    $("title").textContent = setLabel(game.set);
     $("meta").textContent = game.qi >= 0 && game.phase !== "lobby" && game.phase !== "final"
       ? (game.demo ? "অনুশীলন " : "প্রশ্ন ") + `${bn(game.qi + 1)} / ${bn(game.n())}` : `কোড ${bn(code)}`;
   }
@@ -423,7 +451,7 @@
     }
     status("online");
     buildJoinUrl();
-    game = makeGame(saved && QUESTION_SETS[saved.g.setKey] ? saved.g.setKey : "adult");
+    game = makeGame(saved && QUESTION_SETS[saved.g.setKey] ? saved.g.setKey : defaultSet());
     if (saved) game.load(saved.g);
     conn.on(onMsg);
     render(); publishState(true);

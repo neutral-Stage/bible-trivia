@@ -75,6 +75,16 @@ button:disabled{opacity:.45;cursor:default}
 .sets{display:flex;gap:10px;flex-wrap:wrap}
 .sets button{background:transparent;color:var(--on);border:2px dashed rgba(247,240,226,.45);border-radius:14px 16px 13px 17px;font-size:clamp(15px,.9vw + 9px,21px)}
 .sets button.on{background:var(--paper);color:var(--ink);border:2px solid var(--paper);box-shadow:var(--shadow)}
+.sets{flex-direction:column;gap:8px}
+.setrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.setage{min-width:5.5em;font-weight:700;font-size:clamp(15px,.9vw + 9px,21px)}
+.sets button small{font-size:.7em;opacity:.85;margin-left:.3em}
+.sets button.done:not(.on){opacity:.6;text-decoration:line-through;text-decoration-thickness:1px}
+.setnote{color:var(--onmute);font-size:.85em}
+.setinfo{margin:4px 0 0;color:var(--onmute);font-size:clamp(14px,.7vw + 9px,18px)}
+.setinfo b{color:var(--on)}
+.setinfo .warn{color:var(--gold);font-weight:700;margin-left:.4em}
+.linkbtn{background:none;border:0;color:var(--onmute);text-decoration:underline;cursor:pointer;font:inherit;font-size:.9em;padding:0 .3em;min-height:0;box-shadow:none}
 .people h2{margin:0 0 10px;font-size:clamp(22px,1.8vw + 10px,40px);line-height:1.15}
 .chips{display:flex;flex-wrap:wrap;gap:clamp(4px,.4vw,8px)}
 .chips span{background:rgba(247,240,226,.12);border:1px solid rgba(247,240,226,.25);border-radius:99px;padding:.2em .8em;font-size:var(--cf,clamp(15px,.9vw + 8px,22px));line-height:1.35;animation:pop .3s}

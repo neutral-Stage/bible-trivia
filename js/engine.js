@@ -55,7 +55,7 @@
     return false;
   };
 
-  G.setQuestions = function (set, setKey) { if (this.phase !== "lobby") return; this.set = set; this.setKey = setKey; this.demoDone = false; this.changed("all"); };
+  G.setQuestions = function (set, setKey) { if (this.phase !== "lobby") return; var sameAge = this.set && set && this.set.age && this.set.age === set.age; this.set = set; this.setKey = setKey; if (!sameAge) this.demoDone = false; this.changed("all"); };
 
   G.start = function (practice) {
     if (this.phase !== "lobby") return;

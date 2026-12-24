@@ -4,7 +4,8 @@ var PICTURES = (function () {
   var names = ["ark", "basket", "boat", "cainabel", "calf", "chariot", "coat", "coins", "daniel", "david", "jonah",
     "ladder", "loaves", "magi", "nativity", "ram", "rooster", "tomb", "tree",
     "burningbush", "fleece", "fishnet", "serpent", "handwriting", "jars", "lamps", "well",
-    "stones", "walls", "rainbow", "manna", "dove", "sheep"];
+    "stones", "walls", "rainbow", "manna", "dove", "sheep",
+    "redsea", "tablets", "samaritan", "prodigal", "ruth", "samson"];
   var out = {};
   names.forEach(function (n) { out[n] = '<img src="images/' + n + '.jpg" alt="" width="960" height="540" decoding="async">'; });
   return out;
